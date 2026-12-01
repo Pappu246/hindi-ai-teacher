@@ -91,13 +91,13 @@ async def get_topic_video(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Video is not ready yet")
     if not row["video_path"]:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Video artifact not found")
-    video_url = await create_signed_storage_url(row["video_path"])
+    video_url = await create_signed_storage_url(row["video_path"], job_id=str(topic_id), kind="video")
     return {
         "id": row["id"],
         "status": row["status"],
         "video_url": video_url,
         "subtitles_path": row["subtitles_path"],
-        "subtitles_url": await create_signed_storage_url(row["subtitles_vtt_path"]) if row["subtitles_vtt_path"] else None,
+        "subtitles_url": await create_signed_storage_url(row["subtitles_vtt_path"], job_id=str(topic_id), kind="subtitles") if row["subtitles_vtt_path"] else None,
     }
 
 
@@ -110,7 +110,7 @@ async def get_topic_notes(
     row = await _owned_topic(pool, topic_id, user["id"])
     if row["status"] != "completed":
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Notes are not ready yet")
-    pdf_url = await create_signed_storage_url(row["pdf_notes_path"]) if row["pdf_notes_path"] else None
+    pdf_url = await create_signed_storage_url(row["pdf_notes_path"], job_id=str(topic_id), kind="notes") if row["pdf_notes_path"] else None
     if not row["notes"] and not pdf_url:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Notes artifact not found")
     return {"id": row["id"], "status": row["status"], "notes": row["notes"], "pdf_notes_url": pdf_url}
