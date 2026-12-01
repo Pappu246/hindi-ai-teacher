@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 
 from app.core.config import Settings, get_settings
 from app.services.arithmetic import numeric_equality_issue
+from app.services.evidence_conflict import cross_source_conflict
 
 logger = logging.getLogger(__name__)
 
@@ -200,6 +201,45 @@ def _apply_verdicts(
         if status == "Supported" and arithmetic_issue:
             status = "Needs More Evidence"
             reason = arithmetic_issue
+        # A source explicitly recorded as not supporting the claim, with a
+        # verbatim excerpt, is disputed evidence and can never stay Supported.
+        disputed_ids = [
+            item.source_id
+            for item in assessments
+            if not item.supports_claim
+            and item.source_id in sources
+            and item.evidence_excerpt.strip()
+            and item.evidence_excerpt in sources[item.source_id]["evidence"]
+        ]
+        if status == "Supported" and disputed_ids:
+            status = "Needs More Evidence"
+            reason = (
+                "Disputed evidence: sources "
+                + ", ".join(sorted(set(disputed_ids)))
+                + " contain verbatim evidence recorded against this claim."
+            )
+            issues.append(f"{claim.claim_id}: source evidence disputes the claim")
+        # Two valid supporting excerpts that contradict each other mean the
+        # evidence base itself is disputed; the claim may not be published.
+        if status == "Supported" and len(valid_supporting_ids) >= 2:
+            excerpt_by_source = {
+                item.source_id: item.evidence_excerpt
+                for item in assessments
+                if item.supports_claim
+            }
+            conflict_issue = cross_source_conflict(
+                [excerpt_by_source[source_id] for source_id in valid_supporting_ids]
+            )
+            if conflict_issue:
+                status = "Needs More Evidence"
+                reason = (
+                    "Conflicting supporting evidence from sources "
+                    + ", ".join(valid_supporting_ids)
+                    + ": "
+                    + conflict_issue
+                    + "."
+                )
+                issues.append(f"{claim.claim_id}: {conflict_issue}")
         if status == "Supported":
             supported_count += 1
             citation_ids_used.update(valid_supporting_ids)

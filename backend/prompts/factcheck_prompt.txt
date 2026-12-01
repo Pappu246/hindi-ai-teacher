@@ -8,8 +8,11 @@ For each claim:
 - Supported means at least one supplied source directly and unambiguously supports the complete claim, including qualifiers, numbers, units, dates, and causal direction.
 - Unsupported means the evidence directly contradicts the claim, or the claim is demonstrably false based on the supplied evidence.
 - Needs More Evidence means sources are missing, weak, ambiguous, indirect, conflicting, or do not establish the whole claim. Absence of evidence is not proof of falsehood.
+- If two or more supplied sources state different values for the same quantity without different contextual qualifiers (for example different years, averages, approximations, extrema, or explicitly different conditions), the sources conflict. Conflicting evidence is disputed: return "Needs More Evidence" and do not mark any conflicting source as supporting.
+- If any supplied source contains evidence that runs counter to the claim, never return "Supported" for that claim.
 - Provide a concise reason tied to the evidence.
 - For every source that directly supports the claim, return a citation_assessment with its exact source_id, supports_claim=true, and an exact evidence_excerpt copied from that source's evidence text. Do not cite a source that merely mentions the topic.
+- For a source whose evidence text runs counter to the claim, you may return a citation_assessment with supports_claim=false and an exact verbatim evidence_excerpt; the application treats this as disputed evidence and blocks publication of the claim.
 - Never invent source IDs, quotations, URLs, or facts. Do not return unsupported citations as supporting.
 
 Return ONLY valid JSON matching {"verdicts":[{"claim_id":"...","status":"Supported|Unsupported|Needs More Evidence","reason":"...","citation_assessments":[{"source_id":"...","supports_claim":true,"evidence_excerpt":"..."}]}]}.
