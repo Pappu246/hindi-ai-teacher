@@ -15,6 +15,7 @@ const composition = await selectComposition({
   serveUrl,
   id: "HindiExplainer",
   inputProps,
+  ...(process.env.CHROME_BIN ? { browserExecutable: process.env.CHROME_BIN } : {}),
 });
 
 await renderMedia({

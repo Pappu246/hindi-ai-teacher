@@ -5,15 +5,15 @@
   "type": "module",
   "scripts": {
     "render": "node render.mjs",
-    "test:contract": "tsc --outDir .cache --jsx react-jsx --esModuleInterop --moduleResolution bundler --module esnext --target es2022 --skipLibCheck src/*.tsx && node test-contract.mjs"
+    "test:contract": "tsc --outDir .cache --jsx react-jsx --esModuleInterop --moduleResolution bundler --module esnext --target es2022 --skipLibCheck src/*.tsx && node test-contract.mjs && node test-browser-config.mjs"
   },
   "dependencies": {
-    "@remotion/bundler": "4.0.534",
-    "@remotion/renderer": "4.0.534",
-    "remotion": "4.0.534",
+    "@remotion/bundler": "4.0.548",
+    "@remotion/renderer": "4.0.548",
+    "@types/react": "19.2.0",
     "react": "19.2.0",
     "react-dom": "19.2.0",
-    "typescript": "5.9.3",
-    "@types/react": "19.2.0"
+    "remotion": "4.0.548",
+    "typescript": "5.9.3"
   }
 }
