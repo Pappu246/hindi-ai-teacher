@@ -136,3 +136,30 @@ Keep the service-role key, database password, Tavily key, Serper key, OpenAI key
 - Every topic query is scoped to the authenticated user. Research source rows inherit ownership through their generation job and have RLS enabled.
 - Search provider content is untrusted input. The research service does not treat it as instructions or mark it as fact-checked.
 - The research service is ready to be called by a worker, but the current topic API still does not enqueue Celery generation tasks. Research, script generation, fact-checking, TTS and rendering must be connected in the pipeline.
+
+
+## Video assembly (Remotion + FFmpeg)
+
+The Python VideoAssemblyService creates one Remotion slide per verified script scene, synchronizes each scene with its downloaded Sarvam audio using measured audio duration, overlays Hindi sentence-level subtitles, applies fade transitions, and exports a final H.264/AAC MP4 with FFmpeg. Optional licensed background music is mixed at low volume.
+
+The worker installs Node.js, Chromium, FFmpeg, ffprobe, and Noto Devanagari fonts. The Remotion project is in backend/video_renderer/.
+
+Queue a render after the fact-checking and TTS stages:
+
+~~~python
+from app.tasks.video import enqueue_video_assembly
+
+task_id = enqueue_video_assembly(
+    generation_job_id=str(job.id),
+    script=verified_script,
+    audio_assets=audio_assets,
+    background_music_path=None,  # optional private path under {job.id}/music/
+)
+~~~
+
+The Celery task runs via Redis and stores:
+- {job_id}/video/final.mp4
+- {job_id}/subtitles/subtitles.hi.srt
+
+The worker updates generation_jobs.video_path, subtitles_path, and status. Subtitles are burned into the MP4 and provided as an SRT sidecar. Their sentence timings are estimated from text length and measured scene audio duration; word-level forced alignment is not implemented. The current visuals are scene-specific vector/card slides derived from the script's title, on-screen text, and visual description; external generated images are not included. See docs/video-assembly.md.
+
