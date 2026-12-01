@@ -5,6 +5,7 @@ import asyncio
 import json
 import logging
 import re
+import shutil
 import tempfile
 from pathlib import Path, PurePosixPath
 from typing import Any, Mapping, Sequence
@@ -217,8 +218,12 @@ class VideoAssemblyService:
                     UUID(job_id),
                 )
                 try:
-                    with tempfile.TemporaryDirectory(prefix=f"hat-video-{job_id[:8]}-") as temp_dir:
+                    public_dir = VIDEO_RENDERER_DIR / "public"
+                    public_dir.mkdir(parents=True, exist_ok=True)
+                    with tempfile.TemporaryDirectory(prefix=f"render-{job_id[:8]}-", dir=public_dir) as public_temp:
+                      with tempfile.TemporaryDirectory(prefix=f"hat-video-{job_id[:8]}-") as temp_dir:
                         workdir = Path(temp_dir)
+                        asset_dir = Path(public_temp)
                         render_scenes: list[dict[str, Any]] = []
                         scene_durations: list[float] = []
                         for index, scene in enumerate(scenes, start=1):
@@ -229,16 +234,19 @@ class VideoAssemblyService:
                                 local = workdir / f"scene-{scene_number:02d}-part-{part_number:02d}.audio"
                                 await self._download_object(client, storage_path, local)
                                 local_parts.append(local)
-                            scene_audio = workdir / f"scene-{scene_number:02d}.wav"
+                            audio_extension = Path(parts[0][1]).suffix or ".wav"
+                            scene_audio = workdir / f"scene-{scene_number:02d}{audio_extension if len(parts) == 1 else '.wav'}"
                             await self._concat_scene_audio(local_parts, scene_audio)
                             duration = await self._media_duration(scene_audio)
                             scene_durations.append(duration)
+                            browser_audio = asset_dir / f"scene-{scene_number:02d}{scene_audio.suffix}"
+                            shutil.copyfile(scene_audio, browser_audio)
                             render_scenes.append({
                                 "sceneNumber": scene_number,
                                 "title": str(scene.get("title") or f"Scene {scene_number}"),
                                 "onScreenText": [str(item) for item in scene.get("on_screen_text", [])[:6]],
                                 "visualDescription": str(scene.get("visual_description") or ""),
-                                "audioSrc": str(scene_audio.resolve()),
+                                "audioSrc": browser_audio.relative_to(public_dir).as_posix(),
                                 "durationInFrames": max(1, round(duration * FPS)),
                             })
 
