@@ -1,7 +1,13 @@
+import httpx
+import pytest
+
+from app.core.config import Settings
 from app.services.research import (
-    ResearchSource,
+    ResearchService,
     _canonical_url,
     _normalize_result,
+    _search_serper,
+    _search_tavily,
     build_search_queries,
     extract_relevant_content,
     is_trusted_source,
@@ -17,11 +23,8 @@ def test_build_search_queries_covers_core_angles_and_level() -> None:
 
 
 def test_build_search_queries_rejects_blank_topic() -> None:
-    try:
+    with pytest.raises(ValueError):
         build_search_queries("   ", "class_9_10")
-        assert False, "Expected ValueError for blank topic"
-    except ValueError:
-        pass
 
 
 def test_trusted_source_domains_are_prioritized() -> None:
@@ -62,3 +65,43 @@ def test_normalize_result_extracts_citable_source_metadata() -> None:
 def test_normalize_result_rejects_invalid_or_incomplete_sources() -> None:
     assert _normalize_result({"title": "No URL", "content": "Text"}, "q", "tavily", "topic") is None
     assert _normalize_result({"title": "Bad", "url": "javascript:alert(1)", "content": "Text"}, "q", "tavily", "topic") is None
+
+
+@pytest.mark.asyncio
+async def test_tavily_adapter_sends_search_request() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.host == "api.tavily.com"
+        assert request.read()
+        return httpx.Response(200, json={"results": [{"title": "A", "url": "https://ncert.nic.in/a", "content": "Evidence"}]})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        results = await _search_tavily(client, "photosynthesis", Settings(tavily_api_key="test-key"))
+    assert results[0]["title"] == "A"
+
+
+@pytest.mark.asyncio
+async def test_serper_adapter_sends_search_request() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.host == "google.serper.dev"
+        assert request.headers["X-API-KEY"] == "test-key"
+        return httpx.Response(200, json={"organic": [{"title": "A", "link": "https://ncert.nic.in/a", "snippet": "Evidence"}]})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        results = await _search_serper(client, "photosynthesis", Settings(serper_api_key="test-key"))
+    assert results[0]["link"] == "https://ncert.nic.in/a"
+
+
+@pytest.mark.asyncio
+async def test_research_service_ranks_trusted_results_first(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def fake_tavily(client: httpx.AsyncClient, query: str, settings: Settings) -> list[dict[str, str]]:
+        return [
+            {"title": "Photosynthesis overview", "url": "https://blog.example/photosynthesis", "content": "Photosynthesis topic explanation", "score": 1},
+            {"title": "Photosynthesis NCERT", "url": "https://ncert.nic.in/photosynthesis", "content": "Photosynthesis topic explanation", "score": 0.7},
+        ]
+
+    monkeypatch.setattr("app.services.research._search_tavily", fake_tavily)
+    service = ResearchService(Settings(tavily_api_key="test-key", research_max_results=5))
+    results = await service.search("Photosynthesis", "class_9_10")
+    assert len(results) == 2
+    assert results[0].url == "https://ncert.nic.in/photosynthesis"
+    assert results[0].trust_score > results[1].trust_score
