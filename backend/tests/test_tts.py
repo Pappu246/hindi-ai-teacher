@@ -21,7 +21,7 @@ def wav_bytes() -> bytes:
     pcm = b"\x00\x00" * 8
     data = b"WAVEfmt " + struct.pack("<IHHIIHH", 16, 1, 1, 22050, 44100, 2, 16)
     data += b"data" + struct.pack("<I", len(pcm)) + pcm
-    return b"RIFF" + struct.pack("<I", len(data) + 4) + data
+    return b"RIFF" + struct.pack("<I", len(data)) + data
 
 
 def test_formula_to_speech_converts_common_symbols():
