@@ -32,6 +32,12 @@ def require_verified_narration(script: dict, verification: dict) -> None:
     for scene in script["scenes"]:
         text = scene["narration"]
         covered = bytearray(len(text))
+        # Only a closed set of standalone opening salutations is non-factual.
+        # Do not trust model-proposed "nonfactual" spans or exempt the sentence
+        # following a greeting: it may contain an unsupported assertion.
+        greeting = re.match(r"^\s*(?:नमस्ते|नमस्कार|Hello)[!।.]\s+", text)
+        if greeting:
+            covered[:greeting.end()] = b"\1" * greeting.end()
         for claim in verification["claims"]:
             if claim["scene_number"] != scene["scene_number"] or claim["status"] != "Supported" or not claim["citation_ids"]:
                 continue
@@ -58,14 +64,22 @@ class Pipeline:
             notes = NotesService()
         self.notes = notes
 
-    async def cached(self, key: str, inputs: Any, call: Callable[[], Awaitable[Any]]) -> Any:
+    async def cached(self, key: str, inputs: Any, call: Callable[[], Awaitable[Any]],
+                     *, validate: Callable[[Any], Awaitable[bool]] | None = None) -> Any:
         await self.store.check_cancelled()
         key = f"v1/{key}/{fingerprint(inputs)}"
         value = await self.store.get(key)
-        if value is not None:
+        stale = value is not None
+        if value is not None and (validate is None or await validate(value)):
             return value
+        await self.store.check_cancelled()
         value = await call()
-        await self.store.put(key, value)
+        # Replace only an explicitly invalidated artifact, after regeneration
+        # succeeds. Other completed stages remain immutable and reusable.
+        if stale:
+            await self.store.replace(key, value)
+        else:
+            await self.store.put(key, value)
         return value
 
     async def run(self, job: dict) -> dict:
@@ -145,6 +159,11 @@ class Pipeline:
             await self.store.progress("validating", {**details, "completed_subtopics": index+1,
                                                        "coverage": coverage_report(plan, sections)})
 
+        pre_media_report = coverage_report(plan, sections)
+        if not pre_media_report["complete"]:
+            await self.store.progress("needs_review", {"coverage": pre_media_report})
+            raise NeedsReview("Scope contains incomplete or repeated teaching; delivery blocked before TTS")
+
         # Global numbering is stable; retain local claim provenance inside each section.
         combined = dict(sections[0]["script"])
         combined["scenes"] = []
@@ -163,7 +182,10 @@ class Pipeline:
             "coverage": coverage_report(plan, sections)})
         audio = await self.cached("audio", combined, lambda: self.tts.synthesize_script(job_id, combined, checkpoint=self))
         await self.store.progress("rendering", {})
-        rendered = await self.cached("video", [combined, audio], lambda: self.video.assemble_and_store(job_id, combined, audio, checkpoint=self))
+        video_validator = getattr(self.video, "validate_delivery", None)
+        rendered = await self.cached("video", [combined, audio],
+            lambda: self.video.assemble_and_store(job_id, combined, audio, checkpoint=self),
+            validate=(lambda value: video_validator(job_id, value)) if video_validator else None)
         await self.store.progress("validating", {})
         # Rendering must return exact original scene IDs, not infer delivery from the script.
         rendered_ids = rendered.get("rendered_scene_numbers", [])

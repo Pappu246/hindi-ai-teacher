@@ -38,6 +38,21 @@ def _safe_storage_path(job_id: str, value: str, *, kind: str) -> str:
     return normalized
 
 
+def _missing_object(error: httpx.HTTPStatusError) -> bool:
+    if error.response.status_code == 404:
+        return True
+    # Some Storage gateways wrap object absence in HTTP 400. Require the
+    # explicit structured not_found code, never infer absence from prose.
+    if error.response.status_code == 400:
+        try:
+            payload = error.response.json()
+        except ValueError:
+            return False
+        return (isinstance(payload, dict) and str(payload.get("statusCode")) == "404"
+                and payload.get("error") == "not_found")
+    return False
+
+
 def _sentences(text: str) -> list[str]:
     parts = re.split(r"(?<=[।.!?])\s+", " ".join(text.split()))
     return [part.strip() for part in parts if part.strip()] or [text.strip()]
@@ -132,6 +147,10 @@ class VideoAssemblyService:
             headers={"Authorization": f"Bearer {self.settings.supabase_service_role_key}",
                      "apikey": self.settings.supabase_service_role_key or ""},
         ) as response:
+            if response.is_error:
+                # Retain structured Storage error metadata after the streaming
+                # response closes, so wrapped object-not-found can be classified.
+                await response.aread()
             response.raise_for_status()
             with destination.open("wb") as output:
                 async for chunk in response.aiter_bytes():
@@ -173,6 +192,67 @@ class VideoAssemblyService:
         kinds = {stream.get("codec_type") for stream in metadata.get("streams", [])}
         if not {"video", "audio"}.issubset(kinds):
             raise RuntimeError("Final artifact must contain playable audio and video streams")
+
+    async def _restore_cached_render(self, client, job_id, result, destination) -> bool:
+        try:
+            path = _safe_storage_path(job_id, result["storage_path"], kind="video")
+            expected_duration = float(result["duration"])
+            if not math.isfinite(expected_duration) or expected_duration <= 0:
+                return False
+        except (KeyError, TypeError, ValueError):
+            return False
+        try:
+            await self._download_object(client, path, destination)
+        except httpx.HTTPStatusError as exc:
+            # Missing is recoverable; auth, rate limits and outages
+            # must propagate, never trigger expensive re-render loops.
+            if not _missing_object(exc):
+                raise
+            destination.unlink(missing_ok=True)
+            return False
+        try:
+            await self._validate_av_streams(destination)
+            measured = await self._media_duration(destination)
+            if abs(measured - expected_duration) > max(0.25, 1 / FPS):
+                return False
+            await self._run("ffmpeg", "-v", "error", "-xerror", "-i", str(destination),
+                            "-map", "0:v:0", "-map", "0:a:0", "-f", "null", "-")
+        except (RuntimeError, ValueError):
+            destination.unlink(missing_ok=True)
+            return False
+        return True
+
+    async def validate_delivery(self, job_id: str, result: dict) -> bool:
+        """Do not let the outer video checkpoint bypass scene repair entirely."""
+        self._require_settings()
+        if not isinstance(result, dict):
+            return False
+        with tempfile.TemporaryDirectory(prefix="hat-validate-") as temporary:
+            work = Path(temporary)
+            async with httpx.AsyncClient(timeout=120, transport=self.transport) as client:
+                if not await self._restore_cached_render(client, job_id,
+                        {"storage_path": result.get("video_path"), "duration": result.get("duration_seconds")},
+                        work / "final.mp4"):
+                    return False
+                for key, prefix in [("subtitles_path", "1\n"), ("subtitles_vtt_path", "WEBVTT\n")]:
+                    try:
+                        path = _safe_storage_path(job_id, result[key], kind="subtitles")
+                    except (KeyError, TypeError, ValueError):
+                        return False
+                    destination = work / key
+                    try:
+                        await self._download_object(client, path, destination)
+                    except httpx.HTTPStatusError as exc:
+                        if not _missing_object(exc):
+                            raise
+                        return False
+                    try:
+                        text = destination.read_text(encoding="utf-8")
+                    except UnicodeError:
+                        return False
+                    if not text.startswith(prefix) or " --> " not in text:
+                        return False
+        return True
 
     async def _concat_scene_audio(self, parts: list[Path], destination: Path) -> None:
         if len(parts) == 1:
@@ -270,10 +350,12 @@ class VideoAssemblyService:
                         for path in [*parts, audio]:
                             path.unlink(missing_ok=True)
                         return {"storage_path": storage_path, "duration": quantized}
+                    async def validate_cached(result):
+                        return await self._restore_cached_render(client, job_id, result, destination)
+
                     if checkpoint:
-                        result = await checkpoint.cached(f"render/{number}", [scene, grouped[number]], render_scene)
-                        if not destination.exists():
-                            await self._download_object(client, result["storage_path"], destination)
+                        result = await checkpoint.cached(f"render/{number}", [scene, grouped[number]], render_scene,
+                                                         validate=validate_cached)
                         await checkpoint.store.progress("rendering", {"rendered_scenes": number, "total_scenes": len(scenes)})
                     else:
                         result = await render_scene()

@@ -119,6 +119,15 @@ def validate_assessments(subtopic: Subtopic, script: dict, verification: dict, b
 def coverage_report(plan: dict, sections: list[dict], rendered_scene_numbers: list[int] | None = None,
                     duration: float | None = None) -> dict:
     by_id = {s["coverage"]["subtopic_id"]: s for s in sections}
+    # Independent negative check, not a semantic-completeness proof: the same
+    # entire explanation cannot be counted twice as distinct subtopic teaching.
+    owners: dict[str, str] = {}
+    repeated: set[str] = set()
+    for subtopic_id, section in by_id.items():
+        narration = " ".join(" ".join(scene["narration"] for scene in section["script"]["scenes"]).split())
+        previous = owners.setdefault(narration, subtopic_id)
+        if narration and previous != subtopic_id:
+            repeated.update([previous, subtopic_id])
     covered, partial, missing, unsupported = [], [], [], []
     cited = total = 0
     for subtopic in plan["subtopics"]:
@@ -130,13 +139,14 @@ def coverage_report(plan: dict, sections: list[dict], rendered_scene_numbers: li
         total += len(claims)
         cited += sum(c["status"] == "Supported" and bool(c["citation_ids"]) for c in claims)
         unsupported.extend(c for c in claims if c["status"] != "Supported")
-        complete = section["coverage"]["complete"]
+        complete = section["coverage"]["complete"] and subtopic["id"] not in repeated
         if rendered_scene_numbers is not None:
             complete = complete and all(s["scene_number"] in rendered_scene_numbers for s in section["script"]["scenes"])
         (covered if complete else partial).append(subtopic["id"])
     complete = not missing and not partial and not unsupported
     return {"total_subtopics": len(plan["subtopics"]), "covered_subtopics": covered,
             "partially_covered_subtopics": partial, "missing_subtopics": missing,
+            "repeated_subtopics": [s["id"] for s in plan["subtopics"] if s["id"] in repeated],
             "unsupported_content": unsupported, "excluded_content": plan.get("exclusions", []),
             "citation_coverage": cited / total if total else 0,
             "final_duration_seconds": duration, "complete": complete,

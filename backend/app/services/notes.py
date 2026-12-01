@@ -47,7 +47,11 @@ def write_pdf(text: str, destination: Path, *, font_path: str | None = None, lat
     pdf.set_auto_page_break(auto=True, margin=18)
     pdf.add_page()
     for paragraph in text.split("\n\n"):
-        pdf.multi_cell(0, 7, text=paragraph, new_x="LMARGIN", new_y="NEXT", wrapmode="CHAR")
+        # fpdf2 fallback selection mutates current_font while leaving font_family
+        # unchanged. Isolate each paragraph so a Latin heading cannot leave the
+        # next Devanagari run measured/rendered using the fallback font.
+        with pdf.local_context():
+            pdf.multi_cell(0, 7, text=paragraph, new_x="LMARGIN", new_y="NEXT", wrapmode="CHAR")
         pdf.ln(3)
     pdf.output(str(destination))
 

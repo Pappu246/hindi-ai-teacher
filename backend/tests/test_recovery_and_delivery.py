@@ -47,7 +47,8 @@ async def test_tts_failed_chunk_resumes_without_resynthesizing_paid_chunks():
 
 
 @pytest.mark.asyncio
-async def test_mocked_scene_render_resume_and_subtitle_contract(monkeypatch):
+@pytest.mark.parametrize('damage', ['missing', 'corrupt', '403', '429', '503'])
+async def test_mocked_scene_render_resume_and_subtitle_contract(monkeypatch, damage):
     objects = {}
     job = str(uuid4())
     settings = Settings(supabase_url='https://storage.example', supabase_service_role_key='test', supabase_db_url='postgres://test')
@@ -56,7 +57,10 @@ async def test_mocked_scene_render_resume_and_subtitle_contract(monkeypatch):
         if request.method=='POST':
             objects[key] = await request.aread()
             return httpx.Response(200, json={})
-        return httpx.Response(200, content=objects[key])
+        value = objects.get(key)
+        if isinstance(value, int): return httpx.Response(value)
+        if value is None: return httpx.Response(404)
+        return httpx.Response(200, content=value)
     service = VideoAssemblyService(settings, transport=httpx.MockTransport(handler))
     rendered = []
     async def render(props_path, output):
@@ -66,7 +70,8 @@ async def test_mocked_scene_render_resume_and_subtitle_contract(monkeypatch):
         rendered.append(props['scenes'][0]['sceneNumber'])
         output.write_bytes(b'MOCK render, not video')
     async def run(*args, **kwargs):
-        Path(args[-1]).write_bytes(b'MOCK concat, not video')
+        if args[-1] != '-':
+            Path(args[-1]).write_bytes(b'MOCK concat, not video')
         return ''
     async def measure(path): return 4.0 if path.name=='final.mp4' else 2.0
     async def finish(source, output, music, duration): output.write_bytes(b'MOCK final, not video')
@@ -74,7 +79,8 @@ async def test_mocked_scene_render_resume_and_subtitle_contract(monkeypatch):
     monkeypatch.setattr(service, '_run', run)
     monkeypatch.setattr(service, '_media_duration', measure)
     monkeypatch.setattr(service, '_finish_with_ffmpeg', finish)
-    async def validate(path): pass
+    async def validate(path):
+        if path.read_bytes() == b'corrupt': raise RuntimeError('Invalid media')
     monkeypatch.setattr(service, '_validate_av_streams', validate)
     script = valid_response()
     script['scenes'] = script['scenes'][:2]
@@ -83,7 +89,9 @@ async def test_mocked_scene_render_resume_and_subtitle_contract(monkeypatch):
         path = f'{job}/audio/scene-{n}.wav'
         objects[path] = b'MOCK audio'
         audio.append({'scene_number':n,'part_number':1,'storage_path':path})
-    checkpoint = pipeline(MemoryStore(), FakeProviders(1))
+    class RepairStore(MemoryStore):
+        async def replace(self, key, value): await self.put(key, value)
+    checkpoint = pipeline(RepairStore(), FakeProviders(1))
     result = await service.assemble_and_store(job, script, audio, checkpoint=checkpoint)
     assert result['status']=='rendered'  # never completed before coverage/PDF gates
     assert result['rendered_scene_numbers']==[1,2]
@@ -91,6 +99,19 @@ async def test_mocked_scene_render_resume_and_subtitle_contract(monkeypatch):
     assert '00:00:04,000' in objects[result['subtitles_path']].decode()
     await service.assemble_and_store(job, script, audio, checkpoint=checkpoint)
     assert rendered==[1,2]
+    key = next(key for key in objects if '/video/chunk-1-' in key)
+    if damage == 'missing': del objects[key]
+    elif damage == 'corrupt': objects[key] = b'corrupt'
+    else: objects[key] = int(damage)
+    if damage.isdigit():
+        with pytest.raises(httpx.HTTPStatusError):
+            await service.assemble_and_store(job, script, audio, checkpoint=checkpoint)
+        assert rendered == [1, 2]  # no paid re-render on auth/outage errors
+    else:
+        await service.assemble_and_store(job, script, audio, checkpoint=checkpoint)
+        assert rendered == [1, 2, 1]  # only damaged scene regenerated
+        await service.assemble_and_store(job, script, audio, checkpoint=checkpoint)
+        assert rendered == [1, 2, 1]  # repaired checkpoint reusable
 
 
 @pytest.mark.asyncio

@@ -33,6 +33,13 @@ class PostgresStore:
         await self.db.execute("INSERT INTO public.pipeline_checkpoints(generation_job_id,checkpoint_key,result) VALUES($1,$2,$3::jsonb) ON CONFLICT DO NOTHING",
                               self.job_id, key, json.dumps(value, ensure_ascii=False))
 
+    async def replace(self, key, value):
+        # Pipeline execution holds the job's advisory lock. No deletion window:
+        # retain the old checkpoint until the repaired artifact is durable.
+        await self.check_cancelled()
+        await self.db.execute("INSERT INTO public.pipeline_checkpoints(generation_job_id,checkpoint_key,result) VALUES($1,$2,$3::jsonb) ON CONFLICT (generation_job_id,checkpoint_key) DO UPDATE SET result=EXCLUDED.result",
+                              self.job_id, key, json.dumps(value, ensure_ascii=False))
+
     async def progress(self, stage, details):
         await self.check_cancelled()
         if "plan" in details:
@@ -81,6 +88,24 @@ async def execute(job_id: str):
         await connection.close()
 
 
+def is_transient_error(error: Exception) -> bool:
+    """Inspect the explicit cause chain, retaining HTTPX's mapped error type.
+
+    HTTPX wraps HTTPCore exceptions; inspecting only the deepest cause loses
+    the public TransportError. A concrete HTTP response is authoritative, and
+    implicit context is deliberately not followed (it may be an earlier error).
+    """
+    seen = set()
+    transient = False
+    while error is not None and id(error) not in seen:
+        seen.add(id(error))
+        if isinstance(error, httpx.HTTPStatusError):
+            return error.response.status_code in {408, 429} or 500 <= error.response.status_code < 600
+        transient = transient or isinstance(error, (httpx.TransportError, TimeoutError, asyncpg.PostgresConnectionError))
+        error = error.__cause__
+    return transient
+
+
 @celery_app.task(bind=True, name="hindi_ai_teacher.generate_topic", max_retries=3, acks_late=True)
 def generate_topic(self, job_id: str):
     try:
@@ -89,13 +114,7 @@ def generate_topic(self, job_id: str):
         return {"status": result["status"], "generation_job_id": job_id}
     except Exception as exc:
         logger.exception("Pipeline interrupted for %s", job_id)
-        cause = exc
-        while cause.__cause__ is not None:
-            cause = cause.__cause__
-        if self.request.retries < self.max_retries and (
-            isinstance(cause, (httpx.TransportError, TimeoutError, asyncpg.PostgresConnectionError)) or
-            isinstance(cause, httpx.HTTPStatusError) and (cause.response.status_code in {408, 429} or cause.response.status_code >= 500)
-        ):
+        if self.request.retries < self.max_retries and is_transient_error(exc):
             raise self.retry(exc=exc, countdown=30 * 2 ** self.request.retries)
         asyncio.run(mark_failed(job_id))
         raise
