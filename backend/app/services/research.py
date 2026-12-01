@@ -32,7 +32,7 @@ TRUSTED_DOMAINS = {
     "science.org",
     "who.int",
     "un.org",
-    " nasa.gov",
+    "nasa.gov",
     "noaa.gov",
 }
 TRACKING_PARAMS = {"gclid", "fbclid", "ref", "source"}
