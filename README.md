@@ -142,7 +142,7 @@ Keep the service-role key, database password, Tavily key, Serper key, OpenAI key
 
 The Python VideoAssemblyService creates one Remotion slide per verified script scene, synchronizes each scene with its downloaded Sarvam audio using measured audio duration, overlays Hindi sentence-level subtitles, applies fade transitions, and exports a final H.264/AAC MP4 with FFmpeg. Optional licensed background music is mixed at low volume.
 
-The worker installs Node.js, Chromium, FFmpeg, ffprobe, and Noto Devanagari fonts. The Remotion project is in backend/video_renderer/.
+The dedicated backend/VideoWorker.Dockerfile installs Node.js 22, Chromium, FFmpeg, ffprobe, and Noto Devanagari fonts; the FastAPI image stays lightweight. The Remotion project is in backend/video_renderer/. Worker concurrency defaults to one render at a time and is configurable with VIDEO_WORKER_CONCURRENCY.
 
 Queue a render after the fact-checking and TTS stages:
 
