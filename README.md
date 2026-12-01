@@ -29,7 +29,7 @@ Student -> Next.js + TypeScript + Tailwind -> FastAPI
 
 ## Quick start
 1. Copy `.env.example` to `.env` and configure Supabase and research provider values.
-2. Apply `supabase/migrations/0001_initial_schema.sql` and `0002_research_sources.sql` in the Supabase SQL Editor.
+2. Apply `supabase/migrations/0001_initial_schema.sql`, `0002_research_sources.sql`, and `0003_fact_check_results.sql` in the Supabase SQL Editor.
 3. Run `docker compose up --build`.
 4. Frontend: http://localhost:3000 | API docs: http://localhost:8000/docs | Health: http://localhost:8000/health
 
@@ -86,11 +86,17 @@ script = await ContentGenerationService().generate_script(
 
 The service does not yet enqueue or persist generated scripts. Celery orchestration, claim-level fact-checking, and pipeline wiring remain separate implementation steps. See [docs/content-generation.md](docs/content-generation.md).
 
+## Claim-level fact-checking
+
+`FactCheckingService.verify_script(script, evidence_sources)` performs two stages: atomic claim extraction with exact narration spans, then per-claim verification against retrieved evidence. It returns `Supported`, `Unsupported`, or `Needs More Evidence`, checks source IDs and source-specific evidence excerpts, and removes unsupported and unverified claims from the publishable narration. Needs More Evidence claims remain in the report but are withheld from the output script.
+
+Call `verify_and_save(pool, generation_job_id, script, evidence_sources)` to persist the report and filtered script. Apply `supabase/migrations/0003_fact_check_results.sql`. See [docs/fact-checking.md](docs/fact-checking.md). This is LLM-assisted verification, not a guarantee of truth; semantic review and independent source checks remain important.
+
 ## Supabase setup
 
 1. Create a Supabase project and copy its Project URL and anon key.
 2. Copy the PostgreSQL connection string from **Project Settings → Database → Connection string** into `SUPABASE_DB_URL`. Use the pooler connection string if your host cannot connect over IPv6.
-3. Run migrations `0001_initial_schema.sql` and `0002_research_sources.sql` in the SQL Editor.
+3. Run migrations `0001_initial_schema.sql`, `0002_research_sources.sql`, and `0003_fact_check_results.sql` in the SQL Editor.
 4. Create a **private** Storage bucket named `generated-media`.
 5. Set Supabase, research provider, and content generation secrets in your local `.env`.
 
