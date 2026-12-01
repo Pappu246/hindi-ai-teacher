@@ -13,7 +13,7 @@ SCRIPT = {
     "scenes": [{
         "scene_number": 1,
         "title": "Water cycle",
-        "narration": "Water evaporates due to heat. The Earth has two moons. Water vapour later condenses.",
+        "narration": "Water evaporates due to heat. Water vapour turns into solid iron after cooling. Water vapour later condenses.",
         "citation_ids": ["src-1"],
     }],
     "citations": [],
@@ -39,7 +39,7 @@ def test_supported_claim_requires_source_specific_supporting_excerpt() -> None:
         SCRIPT,
         [
             ExtractedClaim(claim_id="C1", scene_number=1, exact_text="Water evaporates due to heat."),
-            ExtractedClaim(claim_id="C2", scene_number=1, exact_text="The Earth has two moons."),
+            ExtractedClaim(claim_id="C2", scene_number=1, exact_text="Water vapour turns into solid iron after cooling."),
         ],
         [
             ClaimVerdict(
@@ -55,7 +55,7 @@ def test_supported_claim_requires_source_specific_supporting_excerpt() -> None:
             ClaimVerdict(
                 claim_id="C2",
                 status="Unsupported",
-                reason="The supplied source does not support this claim and authoritative evidence contradicts it.",
+                reason="The supplied source says cooled water vapour condenses into droplets, not iron.",
                 citation_assessments=[],
             ),
         ],
@@ -67,14 +67,14 @@ def test_supported_claim_requires_source_specific_supporting_excerpt() -> None:
     assert result.status == "passed_with_removals"
     assert result.supported_claim_count == 1
     assert result.unsupported_claim_count == 1
-    assert "The Earth has two moons." not in result.script["scenes"][0]["narration"]
+    assert "solid iron" not in result.script["scenes"][0]["narration"]
     assert result.script["scenes"][0]["citation_ids"] == ["src-1"]
 
 
 def test_needs_more_evidence_is_removed_from_publishable_script() -> None:
     result = _apply_verdicts(
         SCRIPT,
-        [ExtractedClaim(claim_id="C1", scene_number=1, exact_text="The Earth has two moons.")],
+        [ExtractedClaim(claim_id="C1", scene_number=1, exact_text="Water vapour turns into solid iron after cooling.")],
         [ClaimVerdict(claim_id="C1", status="Needs More Evidence", reason="No relevant source passage.")],
         {"src-1": {
             "source_id": "src-1", "title": "Water science", "url": "https://example.edu/water",
@@ -82,7 +82,7 @@ def test_needs_more_evidence_is_removed_from_publishable_script() -> None:
         }},
     )
     assert result.needs_more_evidence_count == 1
-    assert "The Earth has two moons." not in result.script["scenes"][0]["narration"]
+    assert "solid iron" not in result.script["scenes"][0]["narration"]
 
 
 def test_unknown_citation_id_invalidates_citation_accuracy() -> None:
@@ -122,18 +122,50 @@ def test_missing_verdict_fails_closed_and_removes_claim() -> None:
     assert result.status == "needs_review"
 
 
+def test_fabricated_citation_excerpt_downgrades_supported_claim() -> None:
+    result = _apply_verdicts(
+        SCRIPT,
+        [ExtractedClaim(claim_id="C1", scene_number=1, exact_text="Water evaporates due to heat.")],
+        [ClaimVerdict(
+            claim_id="C1",
+            status="Supported",
+            reason="Claim appears supported.",
+            citation_assessments=[CitationAssessment(
+                source_id="src-1",
+                supports_claim=True,
+                evidence_excerpt="This fabricated quotation does not exist in the source.",
+            )],
+        )],
+        {"src-1": {
+            "source_id": "src-1", "title": "Water science", "url": "https://example.edu/water",
+            "publisher": "Example University", "evidence": SOURCES[0]["content"],
+        }},
+    )
+    assert result.claims[0]["status"] == "Needs More Evidence"
+    assert not result.citation_accuracy
+    assert "Water evaporates due to heat." not in result.script["scenes"][0]["narration"]
+
+
+def test_claim_extraction_rejects_duplicate_ids() -> None:
+    with pytest.raises(ValueError):
+        ClaimExtraction.model_validate({"claims": [
+            {"claim_id": "C1", "scene_number": 1, "exact_text": "First factual claim."},
+            {"claim_id": "C1", "scene_number": 1, "exact_text": "Second factual claim."},
+        ]})
+
+
 @pytest.mark.asyncio
 async def test_two_stage_extraction_and_verification_api_flow() -> None:
     replies = [
         {"claims": [
             {"claim_id": "C1", "scene_number": 1, "exact_text": "Water evaporates due to heat."},
-            {"claim_id": "C2", "scene_number": 1, "exact_text": "The Earth has two moons."},
+            {"claim_id": "C2", "scene_number": 1, "exact_text": "Water vapour turns into solid iron after cooling."},
         ]},
         {"verdicts": [
             {"claim_id": "C1", "status": "Supported", "reason": "Explicitly supported.", "citation_assessments": [
                 {"source_id": "src-1", "supports_claim": True, "evidence_excerpt": "Heat from the Sun causes liquid water to evaporate."}
             ]},
-            {"claim_id": "C2", "status": "Unsupported", "reason": "Contradicted by established astronomical facts.", "citation_assessments": []},
+            {"claim_id": "C2", "status": "Unsupported", "reason": "The evidence describes condensation into water droplets, not iron.", "citation_assessments": []},
         ]},
     ]
 
