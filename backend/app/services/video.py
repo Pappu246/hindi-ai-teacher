@@ -233,58 +233,58 @@ class VideoAssemblyService:
                     public_dir = VIDEO_RENDERER_DIR / "public"
                     public_dir.mkdir(parents=True, exist_ok=True)
                     with tempfile.TemporaryDirectory(prefix=f"render-{job_id[:8]}-", dir=public_dir) as public_temp:
-                      with tempfile.TemporaryDirectory(prefix=f"hat-video-{job_id[:8]}-") as temp_dir:
-                        workdir = Path(temp_dir)
-                        asset_dir = Path(public_temp)
-                        render_scenes: list[dict[str, Any]] = []
-                        scene_durations: list[float] = []
-                        for index, scene in enumerate(scenes, start=1):
-                            scene_number = int(scene.get("scene_number", index))
-                            parts = sorted(assets_by_scene[scene_number], key=lambda item: item[0])
-                            local_parts = []
-                            for part_number, storage_path in parts:
-                                local = workdir / f"scene-{scene_number:02d}-part-{part_number:02d}.audio"
-                                await self._download_object(client, storage_path, local)
-                                local_parts.append(local)
-                            audio_extension = Path(parts[0][1]).suffix or ".wav"
-                            scene_audio = workdir / f"scene-{scene_number:02d}{audio_extension if len(parts) == 1 else '.wav'}"
-                            await self._concat_scene_audio(local_parts, scene_audio)
-                            duration = await self._media_duration(scene_audio)
-                            scene_durations.append(duration)
-                            browser_audio = asset_dir / f"scene-{scene_number:02d}{scene_audio.suffix}"
-                            shutil.copyfile(scene_audio, browser_audio)
-                            render_scenes.append({
-                                "sceneNumber": scene_number,
-                                "title": str(scene.get("title") or f"Scene {scene_number}"),
-                                "onScreenText": [str(item) for item in scene.get("on_screen_text", [])[:6]],
-                                "visualDescription": str(scene.get("visual_description") or ""),
-                                "audioSrc": browser_audio.relative_to(public_dir).as_posix(),
-                                "durationInFrames": max(1, round(duration * FPS)),
-                            })
-
-                        cues = build_subtitle_cues(scenes, scene_durations)
-                        srt_path = workdir / "subtitles.hi.srt"
-                        srt_path.write_text(cues_to_srt(cues), encoding="utf-8")
-                        props = {"fps": FPS, "scenes": render_scenes, "subtitles": cues, "transitionFrames": TRANSITION_FRAMES}
-                        props_path = workdir / "render-props.json"
-                        props_path.write_text(json.dumps(props, ensure_ascii=False), encoding="utf-8")
-                        rendered_path = workdir / "remotion-render.mp4"
-                        final_path = workdir / "final-video.mp4"
-                        await self._render_remotion(props_path, rendered_path)
-
-                        music_path = None
-                        if background_music_path:
-                            music_path = workdir / "background-music.audio"
-                            await self._download_object(client, background_music_path, music_path)
-                        await self._finish_with_ffmpeg(rendered_path, final_path, music_path, sum(scene_durations))
-                        final_duration = await self._media_duration(final_path)
-                        if not final_path.is_file() or final_path.stat().st_size < 1024:
-                            raise RuntimeError("FFmpeg did not produce a valid MP4 artifact")
-
-                        video_path = f"{job_id}/video/final.mp4"
-                        subtitles_path = f"{job_id}/subtitles/subtitles.hi.srt"
-                        await self._upload_object(client, video_path, final_path, "video/mp4")
-                        await self._upload_object(client, subtitles_path, srt_path, "application/x-subrip")
+                        with tempfile.TemporaryDirectory(prefix=f"hat-video-{job_id[:8]}-") as temp_dir:
+                            workdir = Path(temp_dir)
+                            asset_dir = Path(public_temp)
+                            render_scenes: list[dict[str, Any]] = []
+                            scene_durations: list[float] = []
+                            for index, scene in enumerate(scenes, start=1):
+                                scene_number = int(scene.get("scene_number", index))
+                                parts = sorted(assets_by_scene[scene_number], key=lambda item: item[0])
+                                local_parts = []
+                                for part_number, storage_path in parts:
+                                    local = workdir / f"scene-{scene_number:02d}-part-{part_number:02d}.audio"
+                                    await self._download_object(client, storage_path, local)
+                                    local_parts.append(local)
+                                audio_extension = Path(parts[0][1]).suffix or ".wav"
+                                scene_audio = workdir / f"scene-{scene_number:02d}{audio_extension if len(parts) == 1 else '.wav'}"
+                                await self._concat_scene_audio(local_parts, scene_audio)
+                                duration = await self._media_duration(scene_audio)
+                                scene_durations.append(duration)
+                                browser_audio = asset_dir / f"scene-{scene_number:02d}{scene_audio.suffix}"
+                                shutil.copyfile(scene_audio, browser_audio)
+                                render_scenes.append({
+                                    "sceneNumber": scene_number,
+                                    "title": str(scene.get("title") or f"Scene {scene_number}"),
+                                    "onScreenText": [str(item) for item in scene.get("on_screen_text", [])[:6]],
+                                    "visualDescription": str(scene.get("visual_description") or ""),
+                                    "audioSrc": browser_audio.relative_to(public_dir).as_posix(),
+                                    "durationInFrames": max(1, round(duration * FPS)),
+                                })
+    
+                            cues = build_subtitle_cues(scenes, scene_durations)
+                            srt_path = workdir / "subtitles.hi.srt"
+                            srt_path.write_text(cues_to_srt(cues), encoding="utf-8")
+                            props = {"fps": FPS, "scenes": render_scenes, "subtitles": cues, "transitionFrames": TRANSITION_FRAMES}
+                            props_path = workdir / "render-props.json"
+                            props_path.write_text(json.dumps(props, ensure_ascii=False), encoding="utf-8")
+                            rendered_path = workdir / "remotion-render.mp4"
+                            final_path = workdir / "final-video.mp4"
+                            await self._render_remotion(props_path, rendered_path)
+    
+                            music_path = None
+                            if background_music_path:
+                                music_path = workdir / "background-music.audio"
+                                await self._download_object(client, background_music_path, music_path)
+                            await self._finish_with_ffmpeg(rendered_path, final_path, music_path, sum(scene_durations))
+                            final_duration = await self._media_duration(final_path)
+                            if not final_path.is_file() or final_path.stat().st_size < 1024:
+                                raise RuntimeError("FFmpeg did not produce a valid MP4 artifact")
+    
+                            video_path = f"{job_id}/video/final.mp4"
+                            subtitles_path = f"{job_id}/subtitles/subtitles.hi.srt"
+                            await self._upload_object(client, video_path, final_path, "video/mp4")
+                            await self._upload_object(client, subtitles_path, srt_path, "application/x-subrip")
 
                     await pool.execute(
                         "UPDATE public.generation_jobs SET status='completed', video_path=$2, subtitles_path=$3, error_message=NULL, updated_at=now() WHERE id=$1",
