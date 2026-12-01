@@ -3,6 +3,8 @@ import asyncio
 import logging
 from typing import Any
 
+import httpx
+
 from app.services.video import VideoAssemblyService
 from app.tasks.celery_app import celery_app
 
@@ -24,9 +26,12 @@ def assemble_video_task(
             generation_job_id, script, audio_assets,
             background_music_path=background_music_path,
         ))
-    except Exception as exc:
-        logger.exception("Video assembly task failed for %s", generation_job_id)
+    except (httpx.HTTPError, TimeoutError) as exc:
+        logger.exception("Transient video assembly error for %s", generation_job_id)
         raise self.retry(exc=exc) from exc
+    except Exception:
+        logger.exception("Non-retryable video assembly failure for %s", generation_job_id)
+        raise
 
 
 def enqueue_video_assembly(
