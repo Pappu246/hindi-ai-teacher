@@ -51,7 +51,9 @@ services:
         condition: service_healthy
 
   worker:
-    build: ./backend
+    build:
+      context: ./backend
+      dockerfile: VideoWorker.Dockerfile
     command: ["celery", "-A", "app.tasks.celery_app:celery_app", "worker", "--loglevel=INFO", "--concurrency=${VIDEO_WORKER_CONCURRENCY:-1}"]
     environment:
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
