@@ -93,6 +93,11 @@ class FakeScopeReview:
             "topic": topic, "education_level": level,
             "plan_fingerprint": ScopeReviewService.fingerprint_plan(topic, level, plan),
             "complete": True, "summary": "Mock audit confirms the fixture scope.",
+            "expected_scope": [
+                {"title": item["title"], "rationale": "This is a required learning area for the requested topic and level.",
+                 "covered_by_subtopic_id": item["id"]}
+                for item in plan["subtopics"]
+            ],
             "findings": [],
         }
 

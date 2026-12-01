@@ -1,7 +1,11 @@
 """Adversarial R03 scope-review contracts and pipeline gate tests."""
 from copy import deepcopy
+import json
 from uuid import uuid4
+import httpx
 import pytest
+from app.core.config import Settings
+from app.services.fact_checking import FactCheckingService
 from app.services.scope_review import ScopeReviewService, ScopeValidationError
 from app.services.pipeline import Pipeline, NeedsReview, fingerprint
 
@@ -20,18 +24,46 @@ def make_plan():
 def audit_for(plan):
     return {"topic":plan["topic"],"education_level":plan["education_level"],
         "plan_fingerprint":ScopeReviewService.fingerprint_plan(plan["topic"],plan["education_level"],plan),
-        "complete":True,"summary":"All essential scope elements are represented.","findings":[]}
+        "complete":True,"summary":"All essential scope elements are represented.",
+        "expected_scope":[
+            {"title":"Algorithm overview","rationale":"Learners need the core sorted-data search mechanism.","covered_by_subtopic_id":"overview"},
+            {"title":"Search procedure","rationale":"Learners need to apply the iterative search procedure.","covered_by_subtopic_id":"procedure"},
+        ],
+        "findings":[]}
 
 def test_procedural_objective_does_not_require_definition():
     value=make_plan()
     assert ScopeReviewService.validate_plan(value["topic"],value["education_level"],value)
     assert value["subtopics"][1]["objectives"][0]["kind"]=="steps"
 
-@pytest.mark.parametrize("exclusion",["Binary Search","Search procedure","Algorithm overview"])
+@pytest.mark.parametrize("exclusion",[
+    "Binary Search", "Search procedure", "Algorithm overview",
+    "Exclude the Search procedure", "Do not cover Binary Search",
+])
 def test_required_topic_cannot_be_hidden_in_exclusions(exclusion):
     value=make_plan(); value["exclusions"]=[exclusion]
     with pytest.raises(ScopeValidationError,match="Exclusion contradicts"):
         ScopeReviewService.validate_plan(value["topic"],value["education_level"],value)
+
+@pytest.mark.parametrize("exclusion", [
+    "Advanced implementation optimizations for binary search",
+    "Search procedure performance optimizations",
+])
+def test_benign_narrow_exclusions_do_not_hide_complete_required_titles(exclusion):
+    value=make_plan(); value["exclusions"]=[exclusion]
+    assert ScopeReviewService.validate_plan(value["topic"],value["education_level"],value)
+
+
+def test_independent_expected_scope_item_without_plan_mapping_is_blocked():
+    value=make_plan(); audit=audit_for(value)
+    audit["expected_scope"].append({
+        "title":"Time complexity",
+        "rationale":"Learners at this level should analyze the algorithm's comparison growth.",
+        "covered_by_subtopic_id":None,
+    })
+    with pytest.raises(ScopeValidationError,match="not covered by a planned subtopic"):
+        ScopeReviewService.validate_audit(value["topic"],value["education_level"],value,audit)
+
 
 def test_omitted_core_subtopic_is_blocked():
     value=make_plan(); audit=audit_for(value); audit["complete"]=False
@@ -84,6 +116,39 @@ def test_malformed_audit_and_hallucinated_reference_fail_closed():
     with pytest.raises(ScopeValidationError,match="hallucinated"):
         ScopeReviewService.validate_audit(value["topic"],value["education_level"],value,audit)
 
+@pytest.mark.asyncio
+async def test_review_prompt_builds_independent_outline_and_blocks_unmapped_requirement():
+    value=make_plan()
+    response_audit=audit_for(value)
+    response_audit["expected_scope"].append({
+        "title":"Time complexity",
+        "rationale":"Students should analyze how comparisons grow with input size.",
+        "covered_by_subtopic_id":None,
+    })
+
+    def handle(request):
+        body=json.loads(request.content)
+        system_prompt=body["messages"][0]["content"].lower()
+        assert "independently derive an expected_scope checklist" in system_prompt
+        assert "do not use the proposed plan as the outline" in system_prompt
+        user_payload=json.loads(body["messages"][1]["content"])
+        assert user_payload["requested_topic"]=="Binary Search"
+        assert user_payload["education_level"]=="class_11_12"
+        assert user_payload["proposed_plan"]["subtopics"]
+        return httpx.Response(200,json={"choices":[{"message":{"content":json.dumps(response_audit)}}]})
+
+    settings=Settings(
+        content_provider="openai",
+        openai_api_key="test-only-not-a-real-key",
+        openai_base_url="https://mock-provider.invalid/v1",
+        content_model="test-model",
+    )
+    model=FactCheckingService(settings=settings,transport=httpx.MockTransport(handle))
+    service=ScopeReviewService(model=model)
+    with pytest.raises(ScopeValidationError,match="not covered by a planned subtopic"):
+        await service.review("Binary Search","class_11_12",value)
+
+
 class Store:
     def __init__(self): self.values={}; self.events=[]
     async def check_cancelled(self): pass
@@ -120,6 +185,24 @@ async def test_blocked_scope_prevents_research_and_records_audit_failure():
         await worker.run({"id":str(uuid4()),"topic":"Binary Search","education_level":"class_11_12"})
     assert research.calls==0
     assert any(stage=="needs_review" and details.get("scope_gate")=="blocked" for stage,details in store.events)
+
+class FailingScopeReview(ScopeReviewService):
+    async def _json(self, prompt, payload):
+        raise httpx.ReadTimeout("simulated provider timeout")
+
+
+@pytest.mark.asyncio
+async def test_provider_failure_is_persisted_as_needs_review_before_research():
+    store=Store(); research=NoResearch()
+    worker=Pipeline(store,coverage=Planner(),scope_review=FailingScopeReview(),research=research)
+    with pytest.raises(NeedsReview,match="scope validation failed"):
+        await worker.run({"id":str(uuid4()),"topic":"Binary Search","education_level":"class_11_12"})
+    assert research.calls==0
+    assert any(
+        stage=="needs_review" and details.get("scope_gate")=="blocked"
+        for stage,details in store.events
+    )
+
 
 @pytest.mark.asyncio
 async def test_cached_plan_and_audit_are_revalidated_without_reviewer_call():
