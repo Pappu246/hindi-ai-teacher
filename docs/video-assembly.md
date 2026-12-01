@@ -40,7 +40,7 @@ Verified scene script + TTS audio object paths
 
 ## Requirements
 
-The backend worker image installs:
+The dedicated backend/VideoWorker.Dockerfile image installs (the API image stays lightweight):
 - Node.js + npm for the Remotion renderer
 - Chromium for server-side rendering
 - FFmpeg + ffprobe for audio concatenation, duration probing and final MP4 muxing
@@ -64,7 +64,7 @@ task_id = enqueue_video_assembly(
 )
 ~~~
 
-The function returns the Celery task ID immediately. Rendering runs in the worker, not in the FastAPI request process. Celery tracks started/progress/failure states and retries transient HTTP/network errors up to two times.
+The function returns the Celery task ID immediately. Rendering runs in the worker, not in the FastAPI request process. Celery tracks started/progress/failure states and retries transient HTTP/network errors up to two times. Worker concurrency defaults to one render at a time; tune VIDEO_WORKER_CONCURRENCY only after measuring memory and CPU usage.
 
 ## Input contract
 
