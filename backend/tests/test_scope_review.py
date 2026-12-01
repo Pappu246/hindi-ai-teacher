@@ -39,6 +39,8 @@ def test_procedural_objective_does_not_require_definition():
 @pytest.mark.parametrize("exclusion",[
     "Binary Search", "Search procedure", "Algorithm overview",
     "Exclude the Search procedure", "Do not cover Binary Search",
+    "Do not include Binary Search", "Don't include Search procedure",
+    "Dont include Algorithm overview", "Do not teach Search procedure",
 ])
 def test_required_topic_cannot_be_hidden_in_exclusions(exclusion):
     value=make_plan(); value["exclusions"]=[exclusion]

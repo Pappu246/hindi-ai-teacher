@@ -155,7 +155,9 @@ def _normalize(value: str) -> str:
 def _normalize_exclusion(value: str) -> str:
     normalized = _normalize(value)
     prefixes = (
-        "do not cover ", "dont cover ", "don t cover ", "do not teach ",
+        "do not cover ", "dont cover ", "don t cover ",
+        "do not teach ", "dont teach ", "don t teach ",
+        "do not include ", "dont include ", "don t include ",
         "exclude ", "omit ", "skip ", "leave out ", "not include ", "avoid ",
     )
     for prefix in prefixes:
