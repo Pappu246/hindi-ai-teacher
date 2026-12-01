@@ -208,11 +208,21 @@ class VideoAssemblyService:
         expected = {int(scene.get("scene_number", index + 1)) for index, scene in enumerate(scenes)}
         if set(assets_by_scene) != expected:
             raise ValueError("Audio assets must cover every script scene exactly")
+        for scene_number, scene_parts in assets_by_scene.items():
+            part_numbers = sorted(part_number for part_number, _ in scene_parts)
+            if part_numbers != list(range(1, len(part_numbers) + 1)):
+                raise ValueError(f"Audio chunk numbers for scene {scene_number} must be contiguous from 1")
         if background_music_path:
             background_music_path = _safe_storage_path(job_id, background_music_path, kind="music")
 
         async with asyncpg.create_pool(dsn=self.settings.supabase_db_url, min_size=1, max_size=2, command_timeout=30, ssl="require") as pool:
             async with httpx.AsyncClient(timeout=httpx.Timeout(120.0, connect=15.0), transport=self.transport) as client:
+                job_exists = await pool.fetchval(
+                    "SELECT EXISTS(SELECT 1 FROM public.generation_jobs WHERE id=$1)",
+                    UUID(job_id),
+                )
+                if not job_exists:
+                    raise ValueError("Generation job does not exist")
                 await pool.execute(
                     "UPDATE public.generation_jobs SET status='rendering', error_message=NULL, updated_at=now() WHERE id=$1",
                     UUID(job_id),
