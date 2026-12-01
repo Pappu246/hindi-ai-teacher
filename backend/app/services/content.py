@@ -232,6 +232,10 @@ class ContentGenerationService:
 
         try:
             script = GeneratedScript.model_validate(parsed)
+            if script.topic != clean_topic or script.education_level != education_level:
+                raise ValueError("Generated topic or education level does not match the request")
+            if script.language_policy != policy:
+                raise ValueError("Generated language policy does not match the application policy")
             _validate_citations(script, evidence_ids)
         except (ValidationError, ValueError) as exc:
             logger.warning("Generated teacher script failed schema/evidence validation: %s", exc)
