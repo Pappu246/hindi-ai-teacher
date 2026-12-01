@@ -28,8 +28,8 @@ Student -> Next.js + TypeScript + Tailwind -> FastAPI
 - `docker-compose.yml`: frontend, API, Redis and worker
 
 ## Quick start
-1. Copy `.env.example` to `.env` and configure Supabase values.
-2. Apply `supabase/migrations/0001_initial_schema.sql` in the Supabase SQL Editor.
+1. Copy `.env.example` to `.env` and configure Supabase and research provider values.
+2. Apply `supabase/migrations/0001_initial_schema.sql` and `0002_research_sources.sql` in the Supabase SQL Editor.
 3. Run `docker compose up --build`.
 4. Frontend: http://localhost:3000 | API docs: http://localhost:8000/docs | Health: http://localhost:8000/health
 
@@ -55,17 +55,28 @@ All topic endpoints require a Supabase Auth access token in the Authorization Be
 - `GET /api/topics/{id}/notes`: get notes and a signed PDF URL after completion
 - `GET /api/topics/{id}/quiz`: get exactly three revision questions after completion
 
-See [docs/api.md](docs/api.md) for request fields, response behavior and error codes.
+See [docs/api.md](docs/api.md) for endpoint details.
+
+## Web research layer
+
+The `backend.app.services.research` module creates three focused queries per topic (fundamentals, mechanism, and applications), searches with Tavily or Serper, extracts provider-returned evidence text, deduplicates URLs, and ranks trusted educational/government/academic domains ahead of less authoritative sources.
+
+Configure:
+- `RESEARCH_PROVIDER=tavily` or `serper`
+- `TAVILY_API_KEY` for Tavily
+- `SERPER_API_KEY` for Serper (also used as fallback when configured)
+
+Call `ResearchService().research_and_save(pool, generation_job_id, topic, education_level)` from the generation worker to retrieve and persist sources. Retrieved evidence is stored in `research_sources`; claim-level citations remain the responsibility of the fact-checking stage and must not be fabricated during retrieval.
 
 ## Supabase setup
 
 1. Create a Supabase project and copy its Project URL and anon key.
 2. Copy the PostgreSQL connection string from **Project Settings → Database → Connection string** into `SUPABASE_DB_URL`. Use the pooler connection string if your host cannot connect over IPv6.
-3. Run `supabase/migrations/0001_initial_schema.sql` in the SQL Editor.
+3. Run migrations `0001_initial_schema.sql` and `0002_research_sources.sql` in the SQL Editor.
 4. Create a **private** Storage bucket named `generated-media`.
-5. Set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `SUPABASE_DB_URL` in your local `.env`.
+5. Set Supabase and research provider secrets in your local `.env`.
 
-Keep the service-role key and database password backend-only. Never prefix them with `NEXT_PUBLIC_`. The API validates access tokens with Supabase Auth, connects to PostgreSQL through asyncpg, scopes queries to the authenticated user, and creates short-lived signed URLs for private artifacts.
+Keep the service-role key, database password, Tavily key, and Serper key backend-only. Never prefix them with `NEXT_PUBLIC_`.
 
 ## Checks
 - Backend: `cd backend && pytest`
@@ -74,6 +85,6 @@ Keep the service-role key and database password backend-only. Never prefix them 
 
 ## Security and current limitations
 - `.env*` is ignored except `.env.example`.
-- Use RLS for user-owned rows, private storage and signed URLs, server-side provider keys, input validation, and rate limits before public launch.
-- These endpoints create/read generation jobs; they do not yet enqueue Celery generation tasks. Research, script generation, fact-checking, TTS and rendering integrations remain planned.
-- The backend currently validates a Supabase session per request and uses an elevated database connection; ownership is enforced in every topic query. Keep the service-role key and database URL private.
+- Every topic query is scoped to the authenticated user. Research source rows inherit ownership through their generation job and have RLS enabled.
+- Search provider content is untrusted input. The research service does not treat it as instructions or mark it as fact-checked.
+- The research service is ready to be called by a worker, but the current topic API still does not enqueue Celery generation tasks. Research, script generation, fact-checking, TTS and rendering must be connected in the pipeline.
