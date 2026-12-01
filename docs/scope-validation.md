@@ -3,7 +3,7 @@
 ## Gate placement
 The pipeline validates the generated plan immediately after planning and before research. Deterministic checks run on every execution, including plan-cache hits. The separately prompted audit is cached against a fingerprint containing the review version, requested topic, education level, and full plan. Cached audit identity, schema, references, and findings are revalidated before use.
 
-The audit is stored in the existing pipeline checkpoint store and copied into job progress with the plan and gate status. A failed or malformed audit moves the job to \`needs_review\` and blocks research, TTS, and rendering. No schema migration is required.
+The audit is stored in the existing pipeline checkpoint store and copied into job progress with the plan and gate status. A failed or malformed audit moves the job to `needs_review` and blocks research, TTS, and rendering. No schema migration is required.
 
 ## Deterministic checks
 The gate enforces the strict existing topic-plan schema, exact topic and education-level identity, unique IDs, non-empty research queries, usable objectives, and narrow exclusion contradictions. It does not treat keyword overlap as semantic proof.

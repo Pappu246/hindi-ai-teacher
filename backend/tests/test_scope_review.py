@@ -41,6 +41,15 @@ def test_omitted_core_subtopic_is_blocked():
     with pytest.raises(ScopeValidationError,match="incomplete"):
         ScopeReviewService.validate_audit(value["topic"],value["education_level"],value,audit)
 
+
+@pytest.mark.parametrize("kind", ["omitted_subtopic", "exclusion_conflict", "missing_prerequisite"])
+def test_core_scope_findings_cannot_be_downgraded_to_warning(kind):
+    value=make_plan(); audit=audit_for(value)
+    audit["findings"]=[{"kind":kind,"severity":"warning",
+        "description":"A required element of the requested learning scope is missing."}]
+    with pytest.raises(ScopeValidationError,match="incomplete"):
+        ScopeReviewService.validate_audit(value["topic"],value["education_level"],value,audit)
+
 def test_missing_prerequisite_is_blocked():
     value=make_plan(); audit=audit_for(value); audit["complete"]=False
     audit["findings"]=[{"kind":"missing_prerequisite","severity":"blocking",

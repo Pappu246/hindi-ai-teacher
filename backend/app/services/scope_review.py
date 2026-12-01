@@ -83,7 +83,12 @@ class ScopeReviewService:
         known = {item["id"] for item in plan["subtopics"]}
         if any(f.affected_subtopic_id and f.affected_subtopic_id not in known for f in parsed.findings):
             raise ScopeValidationError("Scope audit contains a hallucinated subtopic reference")
-        blockers = [f.description for f in parsed.findings if f.severity == "blocking"]
+        # Core omissions and contradictions cannot be downgraded to warnings.
+        hard_block_kinds = {"omitted_subtopic", "exclusion_conflict", "missing_prerequisite"}
+        blockers = [
+            f.description for f in parsed.findings
+            if f.kind in hard_block_kinds or f.severity == "blocking"
+        ]
         if not parsed.complete or blockers:
             raise ScopeValidationError("Topic scope is incomplete: " + ("; ".join(blockers) or parsed.summary))
         return parsed.model_dump()
