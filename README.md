@@ -92,15 +92,39 @@ The service does not yet enqueue or persist generated scripts. Celery orchestrat
 
 Call `verify_and_save(pool, generation_job_id, script, evidence_sources)` to persist the report and filtered script. Apply `supabase/migrations/0003_fact_check_results.sql`. See [docs/fact-checking.md](docs/fact-checking.md). This is LLM-assisted verification, not a guarantee of truth; semantic review and independent source checks remain important.
 
+## Hindi/Hinglish voice-over (Sarvam AI)
+
+`backend.app.services.tts.SarvamTTSService` converts verified scene narration into speech with Sarvam Bulbul and uploads audio segments to the private `generated-media` Supabase Storage bucket.
+
+Configure:
+- `SARVAM_API_KEY` (backend secret)
+- `SARVAM_MODEL=bulbul:v4-flash`
+- `SARVAM_SPEAKER=shubh_enhi_ads`
+- `SARVAM_LANGUAGE_CODE=hi-IN`
+- Optional voice controls: `SARVAM_PACE`, `SARVAM_PITCH`, `SARVAM_LOUDNESS`, `SARVAM_TEMPERATURE`
+- Optional remote pronunciation dictionary: `SARVAM_DICT_ID` (must already exist in Sarvam)
+- Audio settings: `SARVAM_AUDIO_CODEC=wav`, `SARVAM_SAMPLE_RATE=22050`
+
+Example worker-side call:
+
+```python
+audio_assets = await SarvamTTSService().synthesize_script(
+    generation_job_id=job.id,
+    script=verified_script,
+)
+```
+
+The service expands explicitly tagged `<formula>...</formula>` spans, applies a configurable whole-word pronunciation dictionary, splits narration to Sarvam's 2,500-character REST limit, and stores one private object per scene/chunk. It returns storage paths and metadata, not public URLs. It is not yet wired into Celery or generation-job persistence. See [docs/hindi-tts.md](docs/hindi-tts.md).
+
 ## Supabase setup
 
 1. Create a Supabase project and copy its Project URL and anon key.
 2. Copy the PostgreSQL connection string from **Project Settings → Database → Connection string** into `SUPABASE_DB_URL`. Use the pooler connection string if your host cannot connect over IPv6.
 3. Run migrations `0001_initial_schema.sql`, `0002_research_sources.sql`, and `0003_fact_check_results.sql` in the SQL Editor.
 4. Create a **private** Storage bucket named `generated-media`.
-5. Set Supabase, research provider, and content generation secrets in your local `.env`.
+5. Set Supabase, research provider, content generation and Sarvam secrets in your local `.env`.
 
-Keep the service-role key, database password, Tavily key, Serper key, and OpenAI key backend-only. Never prefix them with `NEXT_PUBLIC_`.
+Keep the service-role key, database password, Tavily key, Serper key, OpenAI key and Sarvam key backend-only. Never prefix them with `NEXT_PUBLIC_`.
 
 ## Checks
 - Backend: `cd backend && pytest`

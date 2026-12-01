@@ -27,6 +27,19 @@ class Settings(BaseSettings):
     openai_base_url: str = "https://api.openai.com/v1"
     content_model: str = "gpt-4.1-mini"
 
+    sarvam_api_key: str | None = None
+    sarvam_model: str = "bulbul:v4-flash"
+    sarvam_speaker: str = "shubh_enhi_ads"
+    sarvam_language_code: str = "hi-IN"
+    sarvam_audio_codec: str = "wav"
+    sarvam_sample_rate: int = 22050
+    sarvam_pace: float = 1.0
+    sarvam_pitch: float = 0.0
+    sarvam_loudness: float = 1.0
+    sarvam_temperature: float = 0.6
+    sarvam_enable_preprocessing: bool = False
+    sarvam_dict_id: str | None = None
+
     model_config = SettingsConfigDict(env_file="../.env", extra="ignore")
 
 
