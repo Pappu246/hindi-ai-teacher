@@ -112,9 +112,6 @@ class ScopeReviewService:
             "requested_topic": topic, "education_level": level, "proposed_plan": plan,
             "plan_fingerprint": digest, "schema": ScopeAudit.model_json_schema(),
         })
-        raw.setdefault("topic", topic)
-        raw.setdefault("education_level", level)
-        raw.setdefault("plan_fingerprint", digest)
         return self.validate_audit(topic, level, plan, raw)
 
 def _normalize(value: str) -> str:
