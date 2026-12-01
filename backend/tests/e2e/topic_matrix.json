@@ -1,0 +1,422 @@
+[
+  {
+    "topic": "Photosynthesis",
+    "education_level": "class_6_8",
+    "domain": "biology",
+    "required_concept_groups": [
+      [
+        "photosynthesis",
+        "प्रकाश संश्लेषण"
+      ],
+      [
+        "sunlight",
+        "सूर्य का प्रकाश"
+      ],
+      [
+        "carbon dioxide",
+        "कार्बन डाइऑक्साइड"
+      ],
+      [
+        "water",
+        "जल",
+        "पानी"
+      ],
+      [
+        "glucose",
+        "ग्लूकोज़"
+      ],
+      [
+        "oxygen",
+        "ऑक्सीजन"
+      ]
+    ],
+    "expected_visuals": [
+      "leaf",
+      "sunlight",
+      "water and carbon dioxide inputs",
+      "oxygen and glucose outputs"
+    ],
+    "expected_outputs": [
+      "3–5 minute Hindi explainer",
+      "Hindi subtitles",
+      "short Hindi notes PDF",
+      "exactly 3 revision questions",
+      "claim-level citations"
+    ]
+  },
+  {
+    "topic": "Newton's Laws",
+    "education_level": "class_9_10",
+    "domain": "physics",
+    "required_concept_groups": [
+      [
+        "first law",
+        "न्यूटन का प्रथम नियम",
+        "inertia",
+        "जड़त्व"
+      ],
+      [
+        "second law",
+        "द्वितीय नियम",
+        "force",
+        "बल"
+      ],
+      [
+        "third law",
+        "तृतीय नियम",
+        "action and reaction",
+        "क्रिया और प्रतिक्रिया"
+      ],
+      [
+        "acceleration",
+        "त्वरण"
+      ],
+      [
+        "mass",
+        "द्रव्यमान"
+      ]
+    ],
+    "expected_visuals": [
+      "inertia example",
+      "force and acceleration",
+      "action reaction on two objects"
+    ],
+    "expected_outputs": [
+      "3–5 minute Hindi explainer",
+      "Hindi subtitles",
+      "formula notes",
+      "exactly 3 revision questions",
+      "claim-level citations"
+    ]
+  },
+  {
+    "topic": "Quadratic Equations",
+    "education_level": "class_9_10",
+    "domain": "mathematics",
+    "required_concept_groups": [
+      [
+        "quadratic equation",
+        "द्विघात समीकरण"
+      ],
+      [
+        "ax^2",
+        "ax²",
+        "standard form"
+      ],
+      [
+        "roots",
+        "मूल"
+      ],
+      [
+        "discriminant",
+        "विविक्तकर"
+      ],
+      [
+        "factorization",
+        "गुणनखंड"
+      ]
+    ],
+    "expected_visuals": [
+      "standard equation",
+      "worked factorization",
+      "parabola and roots"
+    ],
+    "expected_outputs": [
+      "3–5 minute Hindi explainer",
+      "Hindi subtitles",
+      "worked example notes PDF",
+      "exactly 3 revision questions",
+      "claim-level citations"
+    ]
+  },
+  {
+    "topic": "Linear Regression",
+    "education_level": "graduation",
+    "domain": "machine_learning",
+    "required_concept_groups": [
+      [
+        "linear regression"
+      ],
+      [
+        "independent variable",
+        "स्वतंत्र चर"
+      ],
+      [
+        "dependent variable",
+        "आश्रित चर"
+      ],
+      [
+        "best-fit line",
+        "best fit"
+      ],
+      [
+        "residual",
+        "अवशेष"
+      ],
+      [
+        "prediction",
+        "अनुमान"
+      ]
+    ],
+    "expected_visuals": [
+      "scatter plot",
+      "best-fit line",
+      "residual gaps"
+    ],
+    "expected_outputs": [
+      "3–5 minute Hinglish explainer",
+      "English technical notes with Hindi explanations",
+      "Hindi subtitles",
+      "exactly 3 revision questions",
+      "claim-level citations"
+    ]
+  },
+  {
+    "topic": "Overfitting",
+    "education_level": "graduation",
+    "domain": "machine_learning",
+    "required_concept_groups": [
+      [
+        "overfitting"
+      ],
+      [
+        "underfitting"
+      ],
+      [
+        "training data",
+        "training set"
+      ],
+      [
+        "test data",
+        "test set"
+      ],
+      [
+        "generalization"
+      ],
+      [
+        "regularization",
+        "cross-validation",
+        "early stopping"
+      ]
+    ],
+    "expected_visuals": [
+      "underfit good-fit overfit comparison",
+      "training versus validation curve"
+    ],
+    "expected_outputs": [
+      "3–5 minute Hinglish explainer",
+      "English technical notes with Hindi explanations",
+      "Hindi subtitles",
+      "exactly 3 revision questions",
+      "claim-level citations"
+    ]
+  },
+  {
+    "topic": "DBMS Normalization",
+    "education_level": "graduation",
+    "domain": "database",
+    "required_concept_groups": [
+      [
+        "normalization"
+      ],
+      [
+        "1nf",
+        "first normal form"
+      ],
+      [
+        "2nf",
+        "second normal form"
+      ],
+      [
+        "3nf",
+        "third normal form"
+      ],
+      [
+        "functional dependency"
+      ],
+      [
+        "redundancy",
+        "data redundancy"
+      ]
+    ],
+    "expected_visuals": [
+      "unnormalized table",
+      "1NF transformation",
+      "2NF and 3NF decomposition"
+    ],
+    "expected_outputs": [
+      "3–5 minute Hinglish explainer",
+      "English technical notes",
+      "Hindi subtitles",
+      "exactly 3 revision questions",
+      "claim-level citations"
+    ]
+  },
+  {
+    "topic": "OOP Concepts",
+    "education_level": "graduation",
+    "domain": "programming",
+    "required_concept_groups": [
+      [
+        "class"
+      ],
+      [
+        "object"
+      ],
+      [
+        "encapsulation"
+      ],
+      [
+        "inheritance"
+      ],
+      [
+        "polymorphism"
+      ],
+      [
+        "abstraction"
+      ]
+    ],
+    "expected_visuals": [
+      "class-object relationship",
+      "four OOP pillars",
+      "Java code example"
+    ],
+    "expected_outputs": [
+      "3–5 minute Hinglish explainer",
+      "English Java code and technical notes",
+      "Hindi subtitles",
+      "exactly 3 revision questions",
+      "claim-level citations"
+    ]
+  },
+  {
+    "topic": "Indian Constitution Basics",
+    "education_level": "class_9_10",
+    "domain": "civics",
+    "required_concept_groups": [
+      [
+        "constitution",
+        "संविधान"
+      ],
+      [
+        "preamble",
+        "प्रस्तावना"
+      ],
+      [
+        "fundamental rights",
+        "मौलिक अधिकार"
+      ],
+      [
+        "directive principles",
+        "राज्य के नीति निदेशक तत्व"
+      ],
+      [
+        "fundamental duties",
+        "मौलिक कर्तव्य"
+      ],
+      [
+        "judiciary",
+        "न्यायपालिका"
+      ]
+    ],
+    "expected_visuals": [
+      "Preamble",
+      "rights duties and directive principles comparison",
+      "Union State Judiciary overview"
+    ],
+    "expected_outputs": [
+      "3–5 minute Hindi explainer",
+      "Hindi subtitles",
+      "short Hindi notes PDF",
+      "exactly 3 revision questions",
+      "primary-source citations"
+    ]
+  },
+  {
+    "topic": "Time and Work",
+    "education_level": "class_9_10",
+    "domain": "mathematics",
+    "required_concept_groups": [
+      [
+        "time and work"
+      ],
+      [
+        "work rate",
+        "rate of work"
+      ],
+      [
+        "one-day work"
+      ],
+      [
+        "combined work"
+      ],
+      [
+        "efficiency",
+        "कार्य क्षमता"
+      ]
+    ],
+    "expected_visuals": [
+      "work-rate representation",
+      "step-by-step solved example"
+    ],
+    "expected_outputs": [
+      "3–5 minute Hindi explainer",
+      "Hindi subtitles",
+      "worked example notes PDF",
+      "exactly 3 revision questions",
+      "claim-level citations"
+    ]
+  },
+  {
+    "topic": "Human Digestive System",
+    "education_level": "class_6_8",
+    "domain": "biology",
+    "required_concept_groups": [
+      [
+        "digestive system",
+        "पाचन तंत्र"
+      ],
+      [
+        "mouth",
+        "मुंह"
+      ],
+      [
+        "oesophagus",
+        "esophagus",
+        "ग्रासनली"
+      ],
+      [
+        "stomach",
+        "आमाशय"
+      ],
+      [
+        "small intestine",
+        "छोटी आंत"
+      ],
+      [
+        "large intestine",
+        "बड़ी आंत"
+      ],
+      [
+        "liver",
+        "यकृत"
+      ],
+      [
+        "pancreas",
+        "अग्न्याशय"
+      ]
+    ],
+    "expected_visuals": [
+      "labelled digestive tract",
+      "food pathway",
+      "organ function callouts"
+    ],
+    "expected_outputs": [
+      "3–5 minute Hindi explainer",
+      "Hindi subtitles",
+      "short Hindi notes PDF",
+      "exactly 3 revision questions",
+      "claim-level citations"
+    ]
+  }
+]
