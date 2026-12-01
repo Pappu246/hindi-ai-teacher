@@ -17,6 +17,11 @@ class Settings(BaseSettings):
     supabase_db_url: str | None = None
     supabase_storage_bucket: str = "generated-media"
 
+    research_provider: str = "tavily"
+    tavily_api_key: str | None = None
+    serper_api_key: str | None = None
+    research_max_results: int = 8
+
     model_config = SettingsConfigDict(env_file="../.env", extra="ignore")
 
 
