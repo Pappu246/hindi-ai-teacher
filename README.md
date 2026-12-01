@@ -68,15 +68,33 @@ Configure:
 
 Call `ResearchService().research_and_save(pool, generation_job_id, topic, education_level)` from the generation worker to retrieve and persist sources. Retrieved evidence is stored in `research_sources`; claim-level citations remain the responsibility of the fact-checking stage and must not be fabricated during retrieval.
 
+## Hindi teacher script generation
+
+The backend service `app.services.content.ContentGenerationService` converts a topic and retrieved evidence records into a validated scene-wise JSON script. It applies the fixed class-wise language policy, requires citation IDs on every scene, rejects IDs not present in the supplied evidence set, and returns source metadata copied from the evidence records rather than trusting model-generated URLs. The output contains 3–12 scenes, a 180–300 second duration, slide text, visual directions, and exactly three revision questions.
+
+Configure `CONTENT_PROVIDER=openai`, `OPENAI_API_KEY`, `OPENAI_BASE_URL` (default OpenAI API base), and `CONTENT_MODEL` (default `gpt-4.1-mini`). The current adapter supports OpenAI only; the provider setting deliberately rejects unsupported values rather than silently routing to another vendor.
+
+Example worker-side call:
+
+```python
+script = await ContentGenerationService().generate_script(
+    topic=job.topic,
+    education_level=job.education_level,
+    evidence_sources=research_records,  # each record needs a stable source_id
+)
+```
+
+The service does not yet enqueue or persist generated scripts. Celery orchestration, claim-level fact-checking, and pipeline wiring remain separate implementation steps. See [docs/content-generation.md](docs/content-generation.md).
+
 ## Supabase setup
 
 1. Create a Supabase project and copy its Project URL and anon key.
 2. Copy the PostgreSQL connection string from **Project Settings → Database → Connection string** into `SUPABASE_DB_URL`. Use the pooler connection string if your host cannot connect over IPv6.
 3. Run migrations `0001_initial_schema.sql` and `0002_research_sources.sql` in the SQL Editor.
 4. Create a **private** Storage bucket named `generated-media`.
-5. Set Supabase and research provider secrets in your local `.env`.
+5. Set Supabase, research provider, and content generation secrets in your local `.env`.
 
-Keep the service-role key, database password, Tavily key, and Serper key backend-only. Never prefix them with `NEXT_PUBLIC_`.
+Keep the service-role key, database password, Tavily key, Serper key, and OpenAI key backend-only. Never prefix them with `NEXT_PUBLIC_`.
 
 ## Checks
 - Backend: `cd backend && pytest`
