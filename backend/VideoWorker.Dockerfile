@@ -15,7 +15,8 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY video_renderer ./video_renderer
-RUN cd video_renderer && npm install --omit=dev
+RUN cd video_renderer && npm ci --omit=dev
 
 COPY app ./app
+COPY prompts ./prompts
 CMD ["celery", "-A", "app.tasks.celery_app:celery_app", "worker", "--loglevel=INFO", "--concurrency=1"]

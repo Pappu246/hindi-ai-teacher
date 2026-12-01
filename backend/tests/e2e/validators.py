@@ -6,6 +6,7 @@ pretend mocked fixtures are proof of factual correctness or provider uptime.
 from __future__ import annotations
 
 import json
+import math
 import re
 import shutil
 import subprocess
@@ -25,6 +26,8 @@ def validate_script_contract(
     evidence_source_ids: set[str],
     required_concept_groups: Sequence[Sequence[str]] = (),
 ) -> list[str]:
+    # Schema/citation/keyword diagnostics only; success is NOT semantic coverage proof.
+    # The integrated CoverageService must validate teaching spans/objectives separately.
     errors: list[str] = []
     try:
         parsed = GeneratedScript.model_validate(script)
@@ -139,14 +142,13 @@ def _validate_srt(path: Path) -> list[str]:
     if not content.strip():
         return ["subtitle_empty"]
     blocks = re.split(r"\n\s*\n", content.strip())
-    timestamp = re.compile(r"^\d{2}:\d{2}:\d{2},\d{3} --> \d{2}:\d{2}:\d{2},\d{3}$")
+    timestamp = re.compile(r"^\d{2,}:\d{2}:\d{2},\d{3} --> \d{2,}:\d{2}:\d{2},\d{3}$")
     previous_end = -1
 
     def to_ms(value: str) -> int:
-        return (
-            int(value[0:2]) * 3_600_000 + int(value[3:5]) * 60_000
-            + int(value[6:8]) * 1000 + int(value[9:12])
-        )
+        hours, minutes, seconds = value.replace(",", ":").split(":")[:3]
+        millis = value.rsplit(",", 1)[1]
+        return int(hours)*3_600_000 + int(minutes)*60_000 + int(seconds)*1000 + int(millis)
 
     for index, block in enumerate(blocks, start=1):
         lines = block.splitlines()
@@ -196,8 +198,8 @@ def validate_artifacts(artifacts: Mapping[str, Any]) -> list[str]:
                     metadata = json.loads(result.stdout)
                     duration = float(metadata["format"]["duration"])
                     stream_types = {item.get("codec_type") for item in metadata.get("streams", [])}
-                    if not 180 <= duration <= 300:
-                        errors.append(f"video_duration_out_of_range: {duration:.2f}s")
+                    if not math.isfinite(duration) or duration <= 0:
+                        errors.append(f"video_duration_not_positive: {duration:.2f}s")
                     if not {"video", "audio"}.issubset(stream_types):
                         errors.append(f"video_streams_missing: {sorted(stream_types)}")
                 except (KeyError, TypeError, ValueError, json.JSONDecodeError):

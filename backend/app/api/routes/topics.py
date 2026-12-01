@@ -1,4 +1,7 @@
 from typing import Any
+import json
+import asyncio
+import logging
 from uuid import UUID
 
 import asyncpg
@@ -17,7 +20,8 @@ async def _owned_topic(pool: asyncpg.Pool, topic_id: UUID, user_id: str) -> asyn
         """
         SELECT id, user_id, topic, education_level, language_mode, status,
                error_message, created_at, updated_at, notes,
-               revision_questions, video_path, subtitles_path, pdf_notes_path
+               revision_questions, video_path, subtitles_path, pdf_notes_path,
+               progress, topic_plan, coverage_report, duration_seconds, subtitles_vtt_path, script
         FROM public.generation_jobs
         WHERE id = $1 AND user_id = $2
         """,
@@ -47,6 +51,12 @@ async def create_topic(
         payload.education_level,
         payload.language_mode,
     )
+    # DB row is a durable queue intent; beat recovers even if broker publish fails.
+    try:
+        from app.tasks.pipeline import generate_topic
+        await asyncio.to_thread(generate_topic.delay, str(row["id"]))
+    except Exception:
+        logging.getLogger(__name__).exception("Queue publish delayed; dispatcher will recover job")
     return dict(row)
 
 
@@ -57,10 +67,17 @@ async def get_topic_status(
     pool: asyncpg.Pool = Depends(get_db_pool),
 ) -> dict[str, Any]:
     row = await _owned_topic(pool, topic_id, user["id"])
-    return {key: row[key] for key in (
+    result = {key: row[key] for key in (
         "id", "topic", "education_level", "language_mode", "status",
-        "error_message", "created_at", "updated_at"
+        "error_message", "created_at", "updated_at", "duration_seconds"
     )}
+    for key in ("progress", "topic_plan", "coverage_report"):
+        value = row[key]
+        result[key] = json.loads(value) if isinstance(value, str) else value
+    script = row["script"]
+    script = json.loads(script) if isinstance(script, str) else script
+    result["citations"] = (script or {}).get("citations", []) if row["status"] == "completed" else []
+    return result
 
 
 @router.get("/{topic_id}/video", response_model=VideoResult)
@@ -80,6 +97,7 @@ async def get_topic_video(
         "status": row["status"],
         "video_url": video_url,
         "subtitles_path": row["subtitles_path"],
+        "subtitles_url": await create_signed_storage_url(row["subtitles_vtt_path"]) if row["subtitles_vtt_path"] else None,
     }
 
 
@@ -108,6 +126,38 @@ async def get_topic_quiz(
     if row["status"] != "completed":
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Revision questions are not ready yet")
     questions = row["revision_questions"] or []
+    if isinstance(questions, str):
+        questions = json.loads(questions)
     if len(questions) != 3:
         raise HTTPException(status_code=status.HTTP_424_FAILED_DEPENDENCY, detail="Expected exactly three revision questions")
     return {"id": row["id"], "status": row["status"], "questions": questions}
+
+
+@router.post("/{topic_id}/cancel", status_code=202)
+async def cancel_topic(topic_id: UUID, user: dict[str, Any] = Depends(get_current_user), pool: asyncpg.Pool = Depends(get_db_pool)):
+    await _owned_topic(pool, topic_id, user["id"])
+    await pool.execute("UPDATE public.generation_jobs SET cancel_requested=true, status='cancelled', updated_at=now() WHERE id=$1 AND status <> 'completed'", topic_id)
+    return {"id": topic_id, "cancellation_requested": True}
+
+
+@router.post("/{topic_id}/resume", status_code=202)
+async def resume_topic(topic_id: UUID, user: dict[str, Any] = Depends(get_current_user), pool: asyncpg.Pool = Depends(get_db_pool)):
+    row = await _owned_topic(pool, topic_id, user["id"])
+    if row["status"] not in {"failed", "needs_review", "cancelled"}:
+        raise HTTPException(status_code=409, detail="Only interrupted jobs can be resumed")
+    async with pool.acquire() as connection:
+        async with connection.transaction():
+            # Same lock namespace as worker: do not race a still-finishing cancelled stage.
+            if not await connection.fetchval("SELECT pg_try_advisory_xact_lock(hashtextextended($1,0))", str(topic_id)):
+                raise HTTPException(status_code=409, detail="Worker is still stopping; retry resume shortly")
+            if row["status"] == "needs_review":
+                progress = row["progress"]
+                progress = json.loads(progress) if isinstance(progress, str) else progress
+                failed_id = progress.get("current_subtopic")
+                if failed_id:
+                    # Remove only failed subtopic generation/research, retaining valid sections.
+                    for prefix in (f"v1/script/{failed_id}/", f"v1/research/{failed_id}/"):
+                        await connection.execute("DELETE FROM public.pipeline_checkpoints WHERE generation_job_id=$1 AND starts_with(checkpoint_key,$2)", topic_id, prefix)
+            await connection.execute("UPDATE public.generation_jobs SET status='queued', cancel_requested=false, error_message=NULL, updated_at=now() WHERE id=$1", topic_id)
+    # The durable dispatcher will publish this queued job.
+    return {"id": topic_id, "status": "queued"}

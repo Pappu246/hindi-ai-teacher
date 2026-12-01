@@ -19,7 +19,7 @@ The Python service `backend.app.services.tts.SarvamTTSService` converts verified
 2. **English technical terms:** mixed-script narration is preserved. A local pronunciation dictionary expands common acronyms/terms before synthesis.
 3. **Formula-to-speech:** wrap formula-only spans in `<formula>...</formula>` in narration. `formula_to_speech()` converts common operators, roots, powers and equals signs into speakable phrases. It is intentionally conservative; complex LaTeX should be normalized upstream.
 4. **Pronunciation dictionary:** extend `SarvamTTSService(pronunciation_dictionary={...})` for project-specific pronunciations. Optionally set `SARVAM_DICT_ID` to use a dictionary already created in Sarvam. The local map is not a remote Sarvam dictionary.
-5. **Audio storage:** every scene/chunk is uploaded to the configured private bucket at `{generation_job_id}/audio/scene-NN-part-NN.wav`. Only object paths and metadata are returned; no public URL is created.
+5. **Audio storage:** every scene/chunk is uploaded to the configured private bucket at `{generation_job_id}/audio/scene-NN-part-NN-CONTENT_HASH.wav`. Only object paths and metadata are returned; no public URL is created.
 
 ## Usage
 
@@ -55,8 +55,10 @@ Tests use `httpx.MockTransport`; they do not call Sarvam or upload to a real Sup
 
 ## Limitations / follow-up
 
-- This service is not yet wired into the Celery generation worker or generation job persistence.
-- Audio is stored as independent scene/chunk assets. A later video-assembly stage must concatenate or sequence them and align subtitles.
+- Integrated via the checkpointed Celery pipeline; successful audio chunks are reused on resume.
+- Video assembly measures and concatenates scene audio; subtitles currently use approximate sentence timing, not forced alignment.
 - Pronunciation dictionary local overrides are exact whole-word replacements; they do not guarantee phoneme-perfect output.
 - Formula conversion handles common notation, not arbitrary LaTeX.
 - No live Sarvam request was made during implementation.
+
+The stated per-request cap and configured model/speaker are inherited adapter settings, not a freshly validated provider guarantee. Confirm against the actual account before provider-backed acceptance. There is no lesson-duration cap.

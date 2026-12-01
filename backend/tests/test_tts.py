@@ -92,7 +92,8 @@ async def test_synthesize_script_calls_sarvam_and_uploads_private_storage(settin
     job_id = uuid.uuid4()
     assets = await service.synthesize_script(job_id, {"scenes": [{"narration": "नमस्ते! API क्या है?"}]})
     assert len(assets) == 1
-    assert assets[0]["storage_path"] == f"{job_id}/audio/scene-01-part-01.wav"
+    assert assets[0]["storage_path"].startswith(f"{job_id}/audio/scene-01-part-01-")
+    assert assets[0]["storage_path"].endswith(".wav")
     assert assets[0]["byte_size"] == len(wav)
     assert len(requests) == 2
 

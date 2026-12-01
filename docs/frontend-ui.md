@@ -1,23 +1,11 @@
-# Frontend UI
+# Student dashboard
 
-The student dashboard is implemented in `frontend/app/page.tsx` using the Next.js App Router, React state, TypeScript, and Tailwind CSS.
+The Next.js dashboard now uses authenticated `/api/topics` requests, not simulated timer progress. Students enter a topic and select an education level; no duration control exists. Supabase email-link authentication supplies the access token; server-only keys never enter the browser.
 
-## Student inputs
-- Topic name (2–240 characters)
-- Class/education level
-- Subject (options adapt to the selected level)
-- Explanation language: Hindi + Hinglish, simple Hindi, or Hinglish
-- Video duration (3–5 minutes by default, with longer choices)
+Actual stored stages/counters show planning, research, identified/completed subtopics, script generation, fact checking, scene/chunk TTS, rendered scenes and final coverage. There is no guessed percentage; only delivered completed jobs show 100%. Intermediate content completeness is distinct from rendered/delivered completeness.
 
-## Result areas
-- Generation progress stages: research, script, fact-check, voice/visuals, render
-- Video-player placeholder
-- Short-notes placeholder
-- Exactly three revision-question examples
-- Sources and references placeholder
+Final output includes measured duration, video, Hindi WebVTT track (plus burned-in captions), full notes text/download, PDF, exactly three revision questions and source links. Empty/error states do not pretend artifacts exist. Cancel/resume actions use owner-scoped endpoints. Refresh delivery URLs through the API if a signed link expires.
 
-## Current integration boundary
-This branch implements the frontend experience only. The progress indicator is a clearly labelled local UI demo; it does not enqueue a backend job or produce a video. The player, notes, topic-specific questions, and source links remain empty states until the generation API and media pipeline are integrated. Do not present demo progress as real processing.
+Next.js rewrites `/api/topics/:path*` to server-only `INTERNAL_API_BASE_URL`. Browser code never calls another service on localhost. Set public Supabase URL/anon key at frontend build time (Docker arguments included), configure Auth redirects and Storage CORS for the real origin. Only public anon values belong in `NEXT_PUBLIC_*`. A missing configuration shows sign-in/configuration messaging, not fake generation.
 
-## Run
-From `frontend/`, run `npm install` and `npm run dev`. The frontend expects the API base URL to be configured in the root `.env` when backend calls are added.
+Full browser interaction with live Auth/Storage still requires a staging acceptance test. The frontend has passed lint, TypeScript checking and production build; these checks alone do not prove live authentication or playback.

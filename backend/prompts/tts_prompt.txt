@@ -1,0 +1,4 @@
+Prepare the verified Hindi/Hinglish script for natural teacher-style speech.
+Preserve meaning and citation references in metadata, but do not speak URLs or citation syntax.
+Use clear Hindi pronunciation, natural pauses, and accurate English technical-term pronunciation.
+Convert formulas into speech-friendly wording without changing their mathematical meaning.

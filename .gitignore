@@ -164,3 +164,7 @@ __pycache__/
 .env
 .env.local
 artifacts/
+
+.cache/
+*.tsbuildinfo
+celerybeat-schedule*

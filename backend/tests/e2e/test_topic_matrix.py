@@ -22,13 +22,13 @@ TOPICS = json.loads(MATRIX_PATH.read_text(encoding="utf-8"))
 def _script_for_case(case: dict) -> dict:
     concepts = [aliases[0] for aliases in case["required_concept_groups"]]
     scene_texts = [concepts[index:index + 2] for index in range(0, len(concepts), 2)]
-    per_scene_duration = 180 // len(scene_texts)
     scenes = []
     for index, terms in enumerate(scene_texts, start=1):
         narration = (
             f"{case['topic']} में {', '.join(terms)} महत्वपूर्ण concepts हैं। "
             "इन्हें उदाहरण के साथ समझना और सही तरीके से लागू करना जरूरी है।"
         )
+        per_scene_duration = max(1, len(narration) // 8)
         scenes.append({
             "scene_number": index,
             "title": f"{case['topic']} - Part {index}",
@@ -38,7 +38,7 @@ def _script_for_case(case: dict) -> dict:
             "duration_seconds": per_scene_duration,
             "citation_ids": ["src-test"],
         })
-    duration = per_scene_duration * len(scenes)
+    duration = sum(scene["duration_seconds"] for scene in scenes)
     return {
         "topic": case["topic"],
         "education_level": case["education_level"],
@@ -77,7 +77,7 @@ def test_topic_has_level_policy_and_three_research_angles(case: dict) -> None:
 
 
 @pytest.mark.parametrize("case", TOPICS, ids=[item["topic"] for item in TOPICS])
-def test_topic_script_acceptance_schema_and_concept_coverage(case: dict) -> None:
+def test_topic_script_schema_and_keyword_diagnostics_not_semantic_proof(case: dict) -> None:
     script = _script_for_case(case)
     GeneratedScript.model_validate(script)
     errors = validate_script_contract(

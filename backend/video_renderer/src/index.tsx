@@ -9,7 +9,7 @@ const Root: React.FC = () => (
     width={1920}
     height={1080}
     fps={30}
-    durationInFrames={180}
+    durationInFrames={1}
     defaultProps={{fps: 30, scenes: [], subtitles: [], transitionFrames: 12}}
     calculateMetadata={calculateVideoMetadata}
   />

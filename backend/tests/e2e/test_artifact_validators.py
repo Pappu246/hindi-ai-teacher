@@ -49,3 +49,9 @@ def test_artifact_validator_checks_pdf_signature_and_srt_file(tmp_path: Path, mo
     })
     assert "notes_file_is_not_a_pdf" in errors
     assert "ffprobe_unavailable_video_not_fully_verified" in errors
+
+
+def test_srt_validator_supports_more_than_two_digit_hours(tmp_path):
+    path = tmp_path / 'long.srt'
+    path.write_text('1\n100:00:00,000 --> 100:00:02,000\nहिंदी पाठ।\n', encoding='utf-8')
+    assert _validate_srt(path)==[]

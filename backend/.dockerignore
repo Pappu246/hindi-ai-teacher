@@ -1,0 +1,7 @@
+__pycache__
+.pytest_cache
+.venv
+.env*
+video_renderer/node_modules
+video_renderer/.cache
+video_renderer/public/hat-*

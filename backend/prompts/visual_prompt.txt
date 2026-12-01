@@ -1,0 +1,3 @@
+Convert the verified script into a simple explainer scene plan.
+For each scene return narration segment, on-screen Hindi text, visual description, diagram labels, and source claim IDs.
+Keep diagrams educational, uncluttered, and faithful to the verified content. Do not add new factual claims.

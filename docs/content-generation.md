@@ -17,10 +17,10 @@ The policy is generated in application code, passed to the model, and checked ag
 
 Pydantic validates the model response before it leaves the service:
 - topic, education level and language policy;
-- estimated duration between 180 and 300 seconds;
-- 3–12 sequential scenes;
+- positive content-based duration estimate, with no duration ceiling;
+- one or more sequential scenes, with no scene-count ceiling;
 - per scene: title, narration, on-screen text, visual description, duration, and one or more citation IDs;
-- scene durations total 180–300 seconds and match the estimate within 10 seconds;
+- scene estimates sum to the lesson estimate (10-second estimate-consistency tolerance; measured audio replaces estimates during rendering);
 - exactly three revision questions, each with answer and explanation;
 - citations mapped to the original retrieved evidence records.
 
@@ -48,6 +48,8 @@ script = await ContentGenerationService().generate_script(
 )
 ```
 
-## Boundaries
+## Integration and limits
 
-This feature generates and validates script JSON only. It does not yet enqueue Celery jobs, fetch research rows from PostgreSQL, perform claim-level fact-checking, generate TTS, or assemble video. The next step is worker orchestration: pass research records into this service, run the claim-level verification stage, and pass verified scenes to visual/TTS generation.
+The checkpointed pipeline supplies each planned subtopic scope via `scope=` and integrates research, fact checking, semantic coverage, TTS, rendering and complete notes/PDF. See architecture.md. Provider context/output limits can still reject an oversized subtopic response; failure retains successful other stages and does not silently shorten content. Automatic recursive context subdivision is future work.
+
+`backend/prompts/` is the runtime prompt package copied into images; root `prompts/` is retained for compatibility and synchronized by a test. Update both copies together.

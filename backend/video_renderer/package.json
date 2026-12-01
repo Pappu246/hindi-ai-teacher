@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "render": "node render.mjs"
+    "render": "node render.mjs",
+    "test:contract": "tsc --outDir .cache --jsx react-jsx --esModuleInterop --moduleResolution bundler --module esnext --target es2022 --skipLibCheck src/*.tsx && node test-contract.mjs"
   },
   "dependencies": {
     "@remotion/bundler": "4.0.534",

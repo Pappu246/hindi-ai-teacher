@@ -3,7 +3,11 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
+import os
+import signal
 import logging
+import hashlib
 import re
 import shutil
 import tempfile
@@ -11,7 +15,6 @@ from pathlib import Path, PurePosixPath
 from typing import Any, Mapping, Sequence
 from uuid import UUID
 
-import asyncpg
 import httpx
 
 from app.core.config import Settings, get_settings
@@ -103,28 +106,42 @@ class VideoAssemblyService:
             raise RuntimeError("Remotion renderer project is missing from the worker image")
 
     async def _run(self, *args: str, cwd: Path | None = None) -> str:
-        process = await asyncio.create_subprocess_exec(
-            *args, cwd=str(cwd) if cwd else None,
-            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
-        )
-        stdout, stderr = await process.communicate()
-        if process.returncode != 0:
-            message = stderr.decode("utf-8", errors="replace")[-5000:]
-            raise RuntimeError(f"Command failed ({process.returncode}): {args[0]}: {message}")
-        return stdout.decode("utf-8", errors="replace")
+        # File-backed output avoids accumulating long renderer logs in worker memory.
+        with tempfile.TemporaryFile() as stdout, tempfile.TemporaryFile() as stderr:
+            process = await asyncio.create_subprocess_exec(
+                *args, cwd=str(cwd) if cwd else None, stdout=stdout, stderr=stderr, start_new_session=True,
+            )
+            try:
+                await asyncio.wait_for(process.wait(), timeout=float(os.getenv("MEDIA_COMMAND_TIMEOUT_SECONDS", "1800")))
+            except (TimeoutError, asyncio.CancelledError):
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                await process.wait()
+                raise
+            stderr.seek(max(0, stderr.tell() - 5000))
+            if process.returncode != 0:
+                raise RuntimeError(f"Command failed ({process.returncode}): {args[0]}: {stderr.read().decode(errors='replace')}")
+            stdout.seek(0)
+            return stdout.read(65536).decode(errors="replace")
 
     async def _download_object(self, client: httpx.AsyncClient, path: str, destination: Path) -> None:
-        response = await client.get(
+        async with client.stream("GET",
             f"{self.settings.supabase_url.rstrip('/')}/storage/v1/object/{self.settings.supabase_storage_bucket}/{path}",
-            headers={
-                "apikey": self.settings.supabase_service_role_key or "",
-                "Authorization": f"Bearer {self.settings.supabase_service_role_key}",
-            },
-        )
-        response.raise_for_status()
-        destination.write_bytes(response.content)
+            headers={"Authorization": f"Bearer {self.settings.supabase_service_role_key}",
+                     "apikey": self.settings.supabase_service_role_key or ""},
+        ) as response:
+            response.raise_for_status()
+            with destination.open("wb") as output:
+                async for chunk in response.aiter_bytes():
+                    output.write(chunk)
 
     async def _upload_object(self, client: httpx.AsyncClient, path: str, source: Path, content_type: str) -> None:
+        async def chunks():
+            with source.open("rb") as stream:
+                while chunk := stream.read(1024 * 1024):
+                    yield chunk
         response = await client.post(
             f"{self.settings.supabase_url.rstrip('/')}/storage/v1/object/{self.settings.supabase_storage_bucket}/{path}",
             headers={
@@ -133,7 +150,7 @@ class VideoAssemblyService:
                 "Content-Type": content_type,
                 "x-upsert": "true",
             },
-            content=source.read_bytes(),
+            content=chunks(),
         )
         response.raise_for_status()
 
@@ -146,20 +163,25 @@ class VideoAssemblyService:
             duration = float(output.strip())
         except ValueError as exc:
             raise RuntimeError(f"ffprobe returned an invalid duration for {media_path.name}") from exc
-        if duration <= 0:
+        if not math.isfinite(duration) or duration <= 0:
             raise RuntimeError(f"Media file {media_path.name} has no playable duration")
         return duration
 
+    async def _validate_av_streams(self, path: Path) -> None:
+        metadata = json.loads(await self._run("ffprobe", "-v", "error", "-show_entries",
+            "stream=codec_type", "-of", "json", str(path)))
+        kinds = {stream.get("codec_type") for stream in metadata.get("streams", [])}
+        if not {"video", "audio"}.issubset(kinds):
+            raise RuntimeError("Final artifact must contain playable audio and video streams")
+
     async def _concat_scene_audio(self, parts: list[Path], destination: Path) -> None:
         if len(parts) == 1:
-            destination.write_bytes(parts[0].read_bytes())
+            shutil.copyfile(parts[0], destination)
             return
-        args: list[str] = ["ffmpeg", "-y"]
-        for part in parts:
-            args.extend(["-i", str(part)])
-        inputs = "".join(f"[{index}:a:0]" for index in range(len(parts)))
-        args.extend(["-filter_complex", f"{inputs}concat=n={len(parts)}:v=0:a=1[out]", "-map", "[out]", "-c:a", "pcm_s16le", str(destination)])
-        await self._run(*args)
+        manifest = destination.with_suffix(".concat.txt")
+        manifest.write_text("".join(f"file '{part.as_posix()}'\n" for part in parts))
+        await self._run("ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(manifest),
+                        "-c:a", "pcm_s16le", str(destination))
 
     async def _render_remotion(self, props_path: Path, output_path: Path) -> None:
         await self._run("node", "render.mjs", str(props_path), str(output_path), cwd=VIDEO_RENDERER_DIR)
@@ -185,122 +207,106 @@ class VideoAssemblyService:
 
     async def assemble_and_store(
         self, generation_job_id: str, script: Mapping[str, Any], audio_assets: Sequence[Mapping[str, Any]],
-        *, background_music_path: str | None = None,
+        *, background_music_path: str | None = None, checkpoint: Any = None,
     ) -> dict[str, Any]:
-        """Build MP4 + SRT, upload both privately, and persist artifact paths."""
+        """Render one scene at a time, checkpoint private MP4 chunks, stream final assembly.
+
+        Does NOT publish completed status: only the coverage/notes delivery gate may do so.
+        """
         self._require_settings()
         job_id = str(UUID(str(generation_job_id)))
         scenes = script.get("scenes")
         if not isinstance(scenes, list) or not scenes:
             raise ValueError("Verified script must contain a non-empty scenes array")
-        if not audio_assets:
-            raise ValueError("At least one TTS audio asset is required")
-
-        assets_by_scene: dict[int, list[tuple[int, str]]] = {}
-        seen_parts: set[tuple[int, int]] = set()
+        numbers = [s["scene_number"] for s in scenes]
+        if numbers != list(range(1, len(scenes)+1)):
+            raise ValueError("Scene numbers must be sequential")
+        grouped: dict[int, list[Mapping[str, Any]]] = {}
         for asset in audio_assets:
-            scene_number = int(asset.get("scene_number", 0))
-            part_number = int(asset.get("part_number", 0))
-            path = _safe_storage_path(job_id, str(asset.get("storage_path") or ""), kind="audio")
-            if scene_number < 1 or part_number < 1 or (scene_number, part_number) in seen_parts:
-                raise ValueError("Audio scene/part numbers must be positive and unique")
-            seen_parts.add((scene_number, part_number))
-            assets_by_scene.setdefault(scene_number, []).append((part_number, path))
-
-        expected = {int(scene.get("scene_number", index + 1)) for index, scene in enumerate(scenes)}
-        if set(assets_by_scene) != expected:
+            _safe_storage_path(job_id, str(asset["storage_path"]), kind="audio")
+            grouped.setdefault(int(asset["scene_number"]), []).append(asset)
+        if set(grouped) != set(numbers):
             raise ValueError("Audio assets must cover every script scene exactly")
-        for scene_number, scene_parts in assets_by_scene.items():
-            part_numbers = sorted(part_number for part_number, _ in scene_parts)
-            if part_numbers != list(range(1, len(part_numbers) + 1)):
-                raise ValueError(f"Audio chunk numbers for scene {scene_number} must be contiguous from 1")
-        if background_music_path:
-            background_music_path = _safe_storage_path(job_id, background_music_path, kind="music")
-
-        async with asyncpg.create_pool(dsn=self.settings.supabase_db_url, min_size=1, max_size=2, command_timeout=30, ssl="require") as pool:
-            async with httpx.AsyncClient(timeout=httpx.Timeout(120.0, connect=15.0), transport=self.transport) as client:
-                job_exists = await pool.fetchval(
-                    "SELECT EXISTS(SELECT 1 FROM public.generation_jobs WHERE id=$1)",
-                    UUID(job_id),
-                )
-                if not job_exists:
-                    raise ValueError("Generation job does not exist")
-                await pool.execute(
-                    "UPDATE public.generation_jobs SET status='rendering', error_message=NULL, updated_at=now() WHERE id=$1",
-                    UUID(job_id),
-                )
-                try:
-                    public_dir = VIDEO_RENDERER_DIR / "public"
-                    public_dir.mkdir(parents=True, exist_ok=True)
-                    with tempfile.TemporaryDirectory(prefix=f"render-{job_id[:8]}-", dir=public_dir) as public_temp:
-                        with tempfile.TemporaryDirectory(prefix=f"hat-video-{job_id[:8]}-") as temp_dir:
-                            workdir = Path(temp_dir)
-                            asset_dir = Path(public_temp)
-                            render_scenes: list[dict[str, Any]] = []
-                            scene_durations: list[float] = []
-                            for index, scene in enumerate(scenes, start=1):
-                                scene_number = int(scene.get("scene_number", index))
-                                parts = sorted(assets_by_scene[scene_number], key=lambda item: item[0])
-                                local_parts = []
-                                for part_number, storage_path in parts:
-                                    local = workdir / f"scene-{scene_number:02d}-part-{part_number:02d}.audio"
-                                    await self._download_object(client, storage_path, local)
-                                    local_parts.append(local)
-                                audio_extension = Path(parts[0][1]).suffix or ".wav"
-                                scene_audio = workdir / f"scene-{scene_number:02d}{audio_extension if len(parts) == 1 else '.wav'}"
-                                await self._concat_scene_audio(local_parts, scene_audio)
-                                duration = await self._media_duration(scene_audio)
-                                scene_durations.append(duration)
-                                browser_audio = asset_dir / f"scene-{scene_number:02d}{scene_audio.suffix}"
-                                shutil.copyfile(scene_audio, browser_audio)
-                                render_scenes.append({
-                                    "sceneNumber": scene_number,
-                                    "title": str(scene.get("title") or f"Scene {scene_number}"),
-                                    "onScreenText": [str(item) for item in scene.get("on_screen_text", [])[:6]],
-                                    "visualDescription": str(scene.get("visual_description") or ""),
-                                    "audioSrc": browser_audio.relative_to(public_dir).as_posix(),
-                                    "durationInFrames": max(1, round(duration * FPS)),
-                                })
-    
-                            cues = build_subtitle_cues(scenes, scene_durations)
-                            srt_path = workdir / "subtitles.hi.srt"
-                            srt_path.write_text(cues_to_srt(cues), encoding="utf-8")
-                            props = {"fps": FPS, "scenes": render_scenes, "subtitles": cues, "transitionFrames": TRANSITION_FRAMES}
-                            props_path = workdir / "render-props.json"
-                            props_path.write_text(json.dumps(props, ensure_ascii=False), encoding="utf-8")
-                            rendered_path = workdir / "remotion-render.mp4"
-                            final_path = workdir / "final-video.mp4"
-                            await self._render_remotion(props_path, rendered_path)
-    
-                            music_path = None
-                            if background_music_path:
-                                music_path = workdir / "background-music.audio"
-                                await self._download_object(client, background_music_path, music_path)
-                            await self._finish_with_ffmpeg(rendered_path, final_path, music_path, sum(scene_durations))
-                            final_duration = await self._media_duration(final_path)
-                            if not final_path.is_file() or final_path.stat().st_size < 1024:
-                                raise RuntimeError("FFmpeg did not produce a valid MP4 artifact")
-    
-                            video_path = f"{job_id}/video/final.mp4"
-                            subtitles_path = f"{job_id}/subtitles/subtitles.hi.srt"
-                            await self._upload_object(client, video_path, final_path, "video/mp4")
-                            await self._upload_object(client, subtitles_path, srt_path, "application/x-subrip")
-
-                    await pool.execute(
-                        "UPDATE public.generation_jobs SET status='completed', video_path=$2, subtitles_path=$3, error_message=NULL, updated_at=now() WHERE id=$1",
-                        UUID(job_id), video_path, subtitles_path,
-                    )
-                    result = {
-                        "generation_job_id": job_id, "status": "completed",
-                        "video_path": video_path, "subtitles_path": subtitles_path,
-                        "duration_seconds": round(final_duration, 2),
-                    }
-                    logger.info("Video assembly completed for job %s", job_id)
-                    return result
-                except Exception as exc:
-                    await pool.execute(
-                        "UPDATE public.generation_jobs SET status='failed', error_message=$2, updated_at=now() WHERE id=$1",
-                        UUID(job_id), str(exc)[:1000],
-                    )
-                    logger.exception("Video assembly failed for job %s", job_id)
-                    raise
+        for parts in grouped.values():
+            if sorted(int(p["part_number"]) for p in parts) != list(range(1, len(parts)+1)):
+                raise ValueError("Audio parts must be unique and contiguous")
+        public_dir = VIDEO_RENDERER_DIR / "public"
+        public_dir.mkdir(parents=True, exist_ok=True)
+        async with httpx.AsyncClient(timeout=120, transport=self.transport) as client:
+            with tempfile.TemporaryDirectory(prefix="hat-render-", dir=public_dir) as public_temp, tempfile.TemporaryDirectory(prefix="hat-video-") as temporary:
+                work = Path(temporary)
+                assets = Path(public_temp)
+                rendered_parts, durations = [], []
+                for scene in scenes:
+                    number = scene["scene_number"]
+                    destination = work / f"render-{number}.mp4"
+                    async def render_scene():
+                        parts = []
+                        for asset in sorted(grouped[number], key=lambda p: p["part_number"]):
+                            path = work / f"audio-{number}-{asset['part_number']}"
+                            await self._download_object(client, asset["storage_path"], path)
+                            parts.append(path)
+                        audio = assets / f"scene-{number}.wav"
+                        # Always normalize input codec, including single compressed parts.
+                        if len(parts) == 1:
+                            await self._run("ffmpeg", "-y", "-i", str(parts[0]), "-c:a", "pcm_s16le", str(audio))
+                        else:
+                            await self._concat_scene_audio(parts, audio)
+                        duration = await self._media_duration(audio)
+                        frames = max(1, math.ceil(duration * FPS))
+                        quantized = frames / FPS
+                        cues = build_subtitle_cues([scene], [quantized])
+                        props = {"fps": FPS, "transitionFrames": TRANSITION_FRAMES,
+                            "scenes": [{"sceneNumber": number, "title": scene["title"],
+                                "onScreenText": scene["on_screen_text"], "visualDescription": scene["visual_description"],
+                                "audioSrc": audio.relative_to(public_dir).as_posix(), "durationInFrames": frames}],
+                            "subtitles": [{"startFrame": c["start_frame"], "endFrame": c["end_frame"], "text": c["text"]} for c in cues]}
+                        props_path = work / f"props-{number}.json"
+                        props_path.write_text(json.dumps(props, ensure_ascii=False))
+                        await self._render_remotion(props_path, destination)
+                        digest = hashlib.sha256(json.dumps([scene, grouped[number]], sort_keys=True).encode()).hexdigest()[:24]
+                        storage_path = f"{job_id}/video/chunk-{number}-{digest}.mp4"
+                        await self._upload_object(client, storage_path, destination, "video/mp4")
+                        for path in [*parts, audio]:
+                            path.unlink(missing_ok=True)
+                        return {"storage_path": storage_path, "duration": quantized}
+                    if checkpoint:
+                        result = await checkpoint.cached(f"render/{number}", [scene, grouped[number]], render_scene)
+                        if not destination.exists():
+                            await self._download_object(client, result["storage_path"], destination)
+                        await checkpoint.store.progress("rendering", {"rendered_scenes": number, "total_scenes": len(scenes)})
+                    else:
+                        result = await render_scene()
+                    durations.append(result["duration"])
+                    rendered_parts.append(destination)
+                manifest = work / "video.concat.txt"
+                manifest.write_text("".join(f"file '{part.as_posix()}'\n" for part in rendered_parts))
+                assembled = work / "assembled.mp4"
+                await self._run("ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(manifest),
+                                "-c", "copy", str(assembled))
+                music = None
+                if background_music_path:
+                    _safe_storage_path(job_id, background_music_path, kind="music")
+                    music = work / "music.audio"
+                    await self._download_object(client, background_music_path, music)
+                final = work / "final.mp4"
+                await self._finish_with_ffmpeg(assembled, final, music, sum(durations))
+                duration = await self._media_duration(final)
+                await self._validate_av_streams(final)
+                if abs(duration - sum(durations)) > max(0.25, len(scenes) / FPS):
+                    raise RuntimeError("Rendered duration does not match measured scene timeline")
+                cues = build_subtitle_cues(scenes, durations)
+                srt = work / "subtitles.hi.srt"
+                srt.write_text(cues_to_srt(cues), encoding="utf-8")
+                vtt = work / "subtitles.hi.vtt"
+                vtt.write_text("WEBVTT\n\n" + "\n\n".join(
+                    f"{_srt_timestamp(c['start_seconds']).replace(',', '.')} --> {_srt_timestamp(c['end_seconds']).replace(',', '.')}\n{c['text']}" for c in cues), encoding="utf-8")
+                video_path = f"{job_id}/video/final.mp4"
+                subtitles_path = f"{job_id}/subtitles/subtitles.hi.srt"
+                vtt_path = f"{job_id}/subtitles/subtitles.hi.vtt"
+                await self._upload_object(client, video_path, final, "video/mp4")
+                await self._upload_object(client, subtitles_path, srt, "application/x-subrip")
+                await self._upload_object(client, vtt_path, vtt, "text/vtt")
+        return {"generation_job_id": job_id, "video_path": video_path, "subtitles_path": subtitles_path,
+                "subtitles_vtt_path": vtt_path, "duration_seconds": duration,
+                "rendered_scene_numbers": numbers, "status": "rendered"}

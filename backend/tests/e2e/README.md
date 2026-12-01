@@ -43,3 +43,7 @@ that invokes all stages, and the notes/PDF artifact generator is not yet present
 A true provider-backed E2E run remains blocked until those components are wired
 and configured with real credentials plus a test Supabase project. Never mark a
 topic as end-to-end passed based only on these offline tests.
+
+## Dynamic scope upgrade
+
+The topic matrix fixtures now use narration-driven estimates, not a lesson duration window. Keyword checks in `validate_script_contract` are **diagnostics only**, not semantic coverage proof. `tests/test_dynamic_pipeline.py` tests the production objective/claim-linked coverage service and mocked integrated delivery gates, including missing subtopics/scenes. None of these fixtures demonstrates a live generated lesson or real educational completeness. Run credential/budget-approved jobs and inspect the actual artifacts before claiming provider E2E acceptance.

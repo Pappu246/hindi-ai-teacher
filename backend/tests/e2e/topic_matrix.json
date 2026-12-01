@@ -37,7 +37,7 @@
       "oxygen and glucose outputs"
     ],
     "expected_outputs": [
-      "3–5 minute Hindi explainer",
+      "complete content-driven Hindi explainer",
       "Hindi subtitles",
       "short Hindi notes PDF",
       "exactly 3 revision questions",
@@ -82,7 +82,7 @@
       "action reaction on two objects"
     ],
     "expected_outputs": [
-      "3–5 minute Hindi explainer",
+      "complete content-driven Hindi explainer",
       "Hindi subtitles",
       "formula notes",
       "exactly 3 revision questions",
@@ -122,7 +122,7 @@
       "parabola and roots"
     ],
     "expected_outputs": [
-      "3–5 minute Hindi explainer",
+      "complete content-driven Hindi explainer",
       "Hindi subtitles",
       "worked example notes PDF",
       "exactly 3 revision questions",
@@ -164,7 +164,7 @@
       "residual gaps"
     ],
     "expected_outputs": [
-      "3–5 minute Hinglish explainer",
+      "complete content-driven Hinglish explainer",
       "English technical notes with Hindi explanations",
       "Hindi subtitles",
       "exactly 3 revision questions",
@@ -204,7 +204,7 @@
       "training versus validation curve"
     ],
     "expected_outputs": [
-      "3–5 minute Hinglish explainer",
+      "complete content-driven Hinglish explainer",
       "English technical notes with Hindi explanations",
       "Hindi subtitles",
       "exactly 3 revision questions",
@@ -245,7 +245,7 @@
       "2NF and 3NF decomposition"
     ],
     "expected_outputs": [
-      "3–5 minute Hinglish explainer",
+      "complete content-driven Hinglish explainer",
       "English technical notes",
       "Hindi subtitles",
       "exactly 3 revision questions",
@@ -282,7 +282,7 @@
       "Java code example"
     ],
     "expected_outputs": [
-      "3–5 minute Hinglish explainer",
+      "complete content-driven Hinglish explainer",
       "English Java code and technical notes",
       "Hindi subtitles",
       "exactly 3 revision questions",
@@ -325,7 +325,7 @@
       "Union State Judiciary overview"
     ],
     "expected_outputs": [
-      "3–5 minute Hindi explainer",
+      "complete content-driven Hindi explainer",
       "Hindi subtitles",
       "short Hindi notes PDF",
       "exactly 3 revision questions",
@@ -360,7 +360,7 @@
       "step-by-step solved example"
     ],
     "expected_outputs": [
-      "3–5 minute Hindi explainer",
+      "complete content-driven Hindi explainer",
       "Hindi subtitles",
       "worked example notes PDF",
       "exactly 3 revision questions",
@@ -412,7 +412,7 @@
       "organ function callouts"
     ],
     "expected_outputs": [
-      "3–5 minute Hindi explainer",
+      "complete content-driven Hindi explainer",
       "Hindi subtitles",
       "short Hindi notes PDF",
       "exactly 3 revision questions",

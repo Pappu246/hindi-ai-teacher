@@ -25,12 +25,13 @@ class LanguagePolicy(BaseModel):
 class Scene(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    subtopic_id: str | None = None
     scene_number: int = Field(ge=1)
     title: str = Field(min_length=2, max_length=120)
-    narration: str = Field(min_length=20, max_length=1800)
+    narration: str = Field(min_length=20)
     on_screen_text: list[str] = Field(min_length=1, max_length=6)
     visual_description: str = Field(min_length=5, max_length=500)
-    duration_seconds: int = Field(ge=10, le=90)
+    duration_seconds: int = Field(gt=0)
     citation_ids: list[str] = Field(min_length=1)
 
 
@@ -48,8 +49,8 @@ class GeneratedScript(BaseModel):
     topic: str = Field(min_length=2, max_length=240)
     education_level: str
     language_policy: LanguagePolicy
-    estimated_duration_seconds: int = Field(ge=180, le=300)
-    scenes: list[Scene] = Field(min_length=3, max_length=12)
+    estimated_duration_seconds: int = Field(gt=0)
+    scenes: list[Scene] = Field(min_length=1)
     citations: list[dict[str, str]] = Field(default_factory=list)
     revision_questions: list[RevisionQuestion] = Field(min_length=3, max_length=3)
 
@@ -59,8 +60,8 @@ class GeneratedScript(BaseModel):
         if numbers != list(range(1, len(self.scenes) + 1)):
             raise ValueError("Scene numbers must be sequential starting at 1")
         scene_duration = sum(scene.duration_seconds for scene in self.scenes)
-        if not 180 <= scene_duration <= 300:
-            raise ValueError("Total scene duration must be between 180 and 300 seconds")
+        if self.language_policy != get_language_policy(self.education_level):
+            raise ValueError("Language policy does not match education level")
         if abs(scene_duration - self.estimated_duration_seconds) > 10:
             raise ValueError("Estimated duration must match total scene duration within 10 seconds")
         return self
@@ -129,7 +130,7 @@ def _prepare_evidence(sources: Sequence[Mapping[str, Any]]) -> tuple[list[dict[s
 
 
 def _prompt_text() -> str:
-    prompt_path = Path(__file__).resolve().parents[3] / "prompts" / "teacher_prompt.txt"
+    prompt_path = Path(__file__).resolve().parents[2] / "prompts" / "teacher_prompt.txt"
     try:
         return prompt_path.read_text(encoding="utf-8")
     except OSError as exc:
@@ -168,6 +169,7 @@ class ContentGenerationService:
         topic: str,
         education_level: str,
         evidence_sources: Sequence[Mapping[str, Any]],
+        *, scope: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
         clean_topic = " ".join(topic.split()).strip()
         if len(clean_topic) < 2:
@@ -181,6 +183,7 @@ class ContentGenerationService:
 
         system_prompt = self.prompt if self.prompt is not None else _prompt_text()
         user_payload = {
+            "scope": scope,
             "topic": clean_topic,
             "education_level": education_level,
             "language_policy": policy.model_dump(),
@@ -189,14 +192,14 @@ class ContentGenerationService:
                 "topic": "string",
                 "education_level": "string",
                 "language_policy": policy.model_dump(),
-                "estimated_duration_seconds": "integer between 180 and 300",
+                "estimated_duration_seconds": "positive integer: estimated from full narration, no duration target",
                 "scenes": [{
                     "scene_number": "sequential integer starting at 1",
                     "title": "string",
                     "narration": "teacher-style Hindi/Hinglish voice-over",
                     "on_screen_text": ["short slide text"],
                     "visual_description": "simple diagram or slide direction",
-                    "duration_seconds": "integer; all scenes together 180-300 seconds",
+                    "duration_seconds": "positive integer estimated from narration; no duration limit",
                     "citation_ids": ["one or more exact source_id values from evidence_sources"],
                 }],
                 "citations": [{"source_id": "exact ID", "title": "exact title", "url": "exact URL", "publisher": "publisher"}],

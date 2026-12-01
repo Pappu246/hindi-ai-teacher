@@ -5,6 +5,8 @@ from __future__ import annotations
 import base64
 import binascii
 import logging
+import hashlib
+import json
 import re
 from dataclasses import dataclass
 from typing import Any, Mapping
@@ -108,30 +110,29 @@ def prepare_speech_text(
     return apply_pronunciation_dictionary(prepared, pronunciation_dictionary)
 
 
-def split_text(text: str, max_chars: int = MAX_TEXT_CHARS) -> list[str]:
-    """Split at sentence/word boundaries without dropping characters."""
+def iter_text_chunks(text: str, max_chars: int = MAX_TEXT_CHARS):
+    """Yield bounded chunks without repeatedly copying the unprocessed suffix."""
     if max_chars < 1 or max_chars > MAX_TEXT_CHARS:
         raise ValueError(f"max_chars must be between 1 and {MAX_TEXT_CHARS}")
-    remaining = " ".join(text.split()).strip()
-    if not remaining:
+    normalized = " ".join(text.split()).strip()
+    if not normalized:
         raise ValueError("Cannot split empty speech text")
-    chunks: list[str] = []
-    while len(remaining) > max_chars:
-        boundary = max(
-            remaining.rfind("।", 0, max_chars + 1),
-            remaining.rfind(".", 0, max_chars + 1),
-            remaining.rfind("?", 0, max_chars + 1),
-            remaining.rfind("!", 0, max_chars + 1),
-            remaining.rfind(" ", 0, max_chars + 1),
-        )
-        boundary = boundary + 1 if boundary > 0 else max_chars
-        chunks.append(remaining[:boundary].strip())
-        remaining = remaining[boundary:].strip()
-    if remaining:
-        chunks.append(remaining)
-    if any(len(chunk) > max_chars for chunk in chunks):
-        raise RuntimeError("Internal TTS chunking error")
-    return chunks
+    start = 0
+    while start < len(normalized):
+        end = min(start + max_chars, len(normalized))
+        if end < len(normalized):
+            boundary = max(normalized.rfind(mark, start, end) for mark in ("।", ".", "?", "!", " "))
+            if boundary > start:
+                end = boundary + 1
+        chunk = normalized[start:end].strip()
+        if chunk:
+            yield chunk
+        start = end
+
+
+def split_text(text: str, max_chars: int = MAX_TEXT_CHARS) -> list[str]:
+    """Compatibility wrapper; synthesis consumes the streaming iterator directly."""
+    return list(iter_text_chunks(text, max_chars))
 
 
 class SarvamTTSService:
@@ -234,7 +235,7 @@ class SarvamTTSService:
             await self._upload_audio(client, path=path, audio_bytes=audio_bytes)
         return AudioAsset(0, 0, path, self._content_type(), len(audio_bytes), request_id)
 
-    async def synthesize_script(self, generation_job_id: str | UUID, script: Mapping[str, Any]) -> list[dict[str, Any]]:
+    async def synthesize_script(self, generation_job_id: str | UUID, script: Mapping[str, Any], *, checkpoint: Any = None) -> list[dict[str, Any]]:
         """Synthesize each scene and store one private audio object per chunk."""
         self._require_settings()
         try:
@@ -244,7 +245,9 @@ class SarvamTTSService:
         scenes = script.get("scenes")
         if not isinstance(scenes, list) or not scenes:
             raise ValueError("Script must contain a non-empty scenes array")
-        assets: list[AudioAsset] = []
+        assets: list[dict[str, Any]] = []
+        synthesis_config = {k: v for k, v in self.settings.model_dump().items()
+                            if k.startswith("sarvam_") and k != "sarvam_api_key"}
         async with httpx.AsyncClient(
             timeout=httpx.Timeout(90.0, connect=10.0),
             transport=self.transport,
@@ -256,11 +259,20 @@ class SarvamTTSService:
                     scene["narration"],
                     pronunciation_dictionary=self.pronunciation_dictionary,
                 )
-                for part_number, chunk in enumerate(split_text(prepared), start=1):
-                    audio_bytes, request_id = await self._synthesize_chunk(client, chunk)
-                    extension = self.settings.sarvam_audio_codec.lower()
-                    path = f"{job_id}/audio/scene-{index:02d}-part-{part_number:02d}.{extension}"
-                    await self._upload_audio(client, path=path, audio_bytes=audio_bytes)
-                    assets.append(AudioAsset(index, part_number, path, self._content_type(), len(audio_bytes), request_id))
+                for part_number, chunk in enumerate(iter_text_chunks(prepared), start=1):
+                    async def synthesize() -> dict[str, Any]:
+                        audio_bytes, request_id = await self._synthesize_chunk(client, chunk)
+                        extension = self.settings.sarvam_audio_codec.lower()
+                        digest = hashlib.sha256((chunk + json.dumps(synthesis_config, sort_keys=True)).encode()).hexdigest()[:24]
+                        path = f"{job_id}/audio/scene-{index:02d}-part-{part_number:02d}-{digest}.{extension}"
+                        await self._upload_audio(client, path=path, audio_bytes=audio_bytes)
+                        return AudioAsset(index, part_number, path, self._content_type(), len(audio_bytes), request_id).to_dict()
+                    if checkpoint:
+                        result = await checkpoint.cached(f"tts/{index}/{part_number}",
+                            [chunk, synthesis_config], synthesize)
+                        await checkpoint.store.progress("tts", {"scene": index, "part": part_number})
+                    else:
+                        result = await synthesize()
+                    assets.append(result)
         logger.info("Stored %d Sarvam audio segment(s) for generation job %s", len(assets), job_id)
-        return [asset.to_dict() for asset in assets]
+        return assets

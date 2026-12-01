@@ -1,39 +1,40 @@
-name: E2E Acceptance Contracts
+name: Dynamic Coverage Contracts
 
 on:
   pull_request:
-    paths:
-      - "backend/app/services/content.py"
-      - "backend/app/services/research.py"
-      - "backend/tests/e2e/**"
-      - ".github/workflows/e2e-tests.yml"
   push:
-    branches:
-      - feature/e2e-testing
-    paths:
-      - "backend/app/services/content.py"
-      - "backend/app/services/research.py"
-      - "backend/tests/e2e/**"
-      - ".github/workflows/e2e-tests.yml"
+    branches: ['arena/**', 'feature/**']
 
 jobs:
-  topic-acceptance:
+  backend-contracts:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: '3.11'
           cache: pip
           cache-dependency-path: backend/requirements.txt
-      - name: Install backend dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-      - name: Run ten-topic acceptance tests
-        run: pytest tests/e2e -q
+      - name: Install Unicode PDF fonts
+        run: sudo apt-get update && sudo apt-get install -y fonts-noto-core
+      - run: pip install -r backend/requirements.txt
+      - name: Unit and mocked integration (not live provider E2E)
+        working-directory: backend
+        run: pytest -q
+
+  frontend-and-renderer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            backend/video_renderer/package-lock.json
+      - run: npm ci && npm run lint && npx tsc --noEmit && npm run build
+        working-directory: frontend
+      - name: Dynamic composition contracts (no media rendered)
+        run: npm ci && npm run test:contract
+        working-directory: backend/video_renderer

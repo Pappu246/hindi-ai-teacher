@@ -1,55 +1,44 @@
-# FastAPI
+# Topic API
 
-Base URL: `http://localhost:8000`. Interactive API docs: `/docs`.
+All `/api/topics` endpoints require `Authorization: Bearer <Supabase student access token>`. Every job read/mutation is owner-scoped; another student's ID returns 404. Browser requests stay same-origin; Next.js proxies to `INTERNAL_API_BASE_URL` on the server. Health and OpenAPI remain public.
 
-All topic routes require a Supabase Auth access token:
-`Authorization: Bearer <access_token>`. The API validates the token against Supabase Auth and scopes every database query to the authenticated user's ID.
+## Create
 
-## Endpoints
+`POST /api/topics` → 202
 
-### `POST /api/topics`
-
-Creates a queued generation job and returns HTTP 202.
-
-Request:
 ```json
-{
-  "topic": "Photosynthesis",
-  "education_level": "class_9_10",
-  "language_mode": "hi-en"
-}
+{"topic":"Binary Search","education_level":"graduation","language_mode":"hi-en"}
 ```
 
-Allowed education levels: `class_6_8`, `class_9_10`, `class_11_12`, `graduation`.
-Allowed language modes: `hi-en`, `hi`, `hinglish`.
+Levels: `class_6_8`, `class_9_10`, `class_11_12`, `graduation`. The selected level drives Hindi/Hinglish teaching policy. `language_mode` remains a compatibility field; it does not override the mandatory class-wise policy. No duration parameter is accepted or required. A durable queued row is created, then Celery publication is attempted; the dispatcher recovers broker publication failures. Response contains ID, original topic/level/language, status and creation time.
 
-### `GET /api/topics/{id}/status`
+## Status and coverage
 
-Returns the current generation status, timestamps and failure message.
+`GET /api/topics/{id}/status`
 
-### `GET /api/topics/{id}/video`
+Returns original fields plus:
 
-Returns a short-lived signed URL for the private video artifact after the job completes. Returns 409 while processing.
+- `progress`: actual stage counters (`total_subtopics`, `completed_subtopics`, `current_subtopic`, TTS `scene`/`part`, `rendered_scenes`/`total_scenes`), available content estimate and intermediate `coverage`. Not all counters exist in all stages. On resume counters may legitimately move backwards.
+- `topic_plan`: persisted structured scope and objective plan when available.
+- `coverage_report`: final delivery report, null until successful finalization. Interim/failed reports are under `progress.coverage`.
+- `duration_seconds`: measured final artifact duration, null until delivery.
+- `citations`: final verified source metadata; empty until completed.
 
-### `GET /api/topics/{id}/notes`
+Coverage reports include total, covered, partially covered and missing subtopic IDs, unsupported/excluded material, claim citation coverage ratio, final duration, `complete` and `render_validated`. A pre-render complete content report does not imply delivered video; both delivery status and final rendered validation matter.
 
-Returns the notes text and a short-lived signed URL for the PDF notes after completion.
+States: `queued`, `planning`, `researching`, `drafting`, `verifying`, `tts`, `rendering`, `validating`, `retrying`, `needs_review`, `failed`, `cancelled`, `completed`. Research/drafting/verifying repeat per subtopic; there is no fabricated monotonic percentage.
 
-### `GET /api/topics/{id}/quiz`
+## Delivery (409 before completed)
 
-Returns exactly three revision questions after completion. If the generation job does not contain exactly three questions, the API returns 424 rather than silently returning an invalid quiz.
+- `GET /{id}/video`: signed `video_url`, stored `subtitles_path` (SRT), signed `subtitles_url` (WebVTT, suitable for browser `<track>`).
+- `GET /{id}/notes`: full `notes` text and signed `pdf_notes_url`.
+- `GET /{id}/quiz`: `questions`, exactly three question/answer/explanation objects. Malformed question count returns 424.
 
-## Error behavior
+Signed URLs expire according to storage service configuration; re-fetch the delivery endpoint for a fresh URL. Cross-origin subtitle tracks require bucket CORS appropriate for your frontend origin. The MP4 also has burned-in captions.
 
-- `401`: missing, invalid or expired Supabase access token
-- `404`: topic/artifact not found (including topics owned by another user)
-- `409`: requested result is not ready
-- `424`: quiz payload does not contain exactly three questions
-- `503`: Supabase Auth or PostgreSQL is not configured/available
-- `502`: Supabase Storage could not create a signed URL
+## Recovery
 
-## PostgreSQL
+- `POST /{id}/cancel` → 202: cooperatively stop at the next checkpoint/stage boundary. A current provider request or scene render may finish first. Completed deliveries are not cancelled.
+- `POST /{id}/resume` → 202: only failed, needs-review or cancelled jobs. It queues the same immutable topic/plan with retained successful assets. Review failures clear only the current failed subtopic's research/scripts. A still-stopping worker returns 409; retry later. A beat scheduler must be running to publish resumed queued jobs.
 
-The API connects directly to Supabase PostgreSQL using asyncpg and `SUPABASE_DB_URL`. Apply `supabase/migrations/0001_initial_schema.sql` before using topic routes. Use the Supabase pooler connection string for hosted deployments where direct IPv6 connectivity is unavailable.
-
-The current endpoints create and read generation jobs. They do not yet enqueue Celery work; the worker integration is a separate feature.
+There is no endpoint for a user to force completion, bypass citations, or mutate a verified plan. Curriculum/scope review editing and additional research evidence submission are future work; review `.env`/provider errors before resuming repeated failures.

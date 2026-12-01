@@ -28,7 +28,7 @@ class ExtractedClaim(BaseModel):
 
 class ClaimExtraction(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    claims: list[ExtractedClaim] = Field(max_length=100)
+    claims: list[ExtractedClaim] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def validate_unique_claim_ids(self) -> "ClaimExtraction":
@@ -55,7 +55,7 @@ class ClaimVerdict(BaseModel):
 
 class VerificationBatch(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    verdicts: list[ClaimVerdict] = Field(max_length=100)
+    verdicts: list[ClaimVerdict] = Field(default_factory=list)
 
 
 class FactCheckResult(BaseModel):
@@ -73,7 +73,7 @@ class FactCheckResult(BaseModel):
 
 
 def _load_prompt(filename: str) -> str:
-    path = Path(__file__).resolve().parents[3] / "prompts" / filename
+    path = Path(__file__).resolve().parents[2] / "prompts" / filename
     try:
         return path.read_text(encoding="utf-8")
     except OSError as exc:
@@ -95,7 +95,7 @@ def _normalize_sources(sources: Sequence[Mapping[str, Any]]) -> dict[str, dict[s
                 "title": title[:300],
                 "url": url[:2000],
                 "publisher": publisher[:200],
-                "evidence": content[:6000],
+                "evidence": content,
             }
     if not normalized:
         raise ValueError("Fact-checking requires complete retrieved source records")

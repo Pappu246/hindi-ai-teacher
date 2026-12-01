@@ -7,7 +7,7 @@ celery_app = Celery(
     "hindi_ai_teacher",
     broker=broker_url,
     backend=broker_url,
-    include=["app.tasks.video"],
+    include=["app.tasks.video", "app.tasks.pipeline"],
 )
 celery_app.conf.update(
     task_serializer="json",
@@ -16,10 +16,12 @@ celery_app.conf.update(
     timezone="UTC",
     enable_utc=True,
     task_track_started=True,
+    task_publish_retry=False,
+    broker_connection_timeout=3,
     task_acks_late=True,
     worker_prefetch_multiplier=1,
-    task_time_limit=1800,
-    task_soft_time_limit=1500,
+    worker_cancel_long_running_tasks_on_connection_loss=True,
+    beat_schedule={"recover-queued-jobs": {"task": "hindi_ai_teacher.dispatch", "schedule": 30.0}},
     broker_transport_options={"visibility_timeout": 3600},
 )
 

@@ -46,4 +46,4 @@ Run `cd backend && pytest tests/test_fact_checking.py`. Tests cover exact claim 
 
 ## Important limitation
 
-This is an LLM-assisted verification layer, not a mathematical proof of truth. It checks model verdicts against supplied passages and citation identity, but cannot independently guarantee source authenticity or perfect semantic entailment. A separate independent-source policy and human review are appropriate for high-impact topics. The current feature is a service module and is not yet wired into Celery or the topic API.
+This is an LLM-assisted verification layer, not a mathematical proof of truth. It checks model verdicts against supplied passages and citation identity, but cannot independently guarantee source authenticity or perfect semantic entailment. A separate independent-source policy and human review are appropriate for high-impact topics. The integrated Celery pipeline checkpoints per-subtopic reports and adds a full-narration span gate plus semantic coverage checks; standalone legacy filtering remains available. See architecture.md for conservative over-blocking limitations.

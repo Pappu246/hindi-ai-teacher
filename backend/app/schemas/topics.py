@@ -17,7 +17,7 @@ class TopicCreate(BaseModel):
     @field_validator("topic")
     @classmethod
     def normalize_topic(cls, value: str) -> str:
-        normalized = value.strip()
+        normalized = " ".join(value.split())
         if len(normalized) < 2:
             raise ValueError("Topic must contain at least two non-whitespace characters")
         return normalized
@@ -41,6 +41,11 @@ class TopicStatus(BaseModel):
     error_message: str | None = None
     created_at: datetime
     updated_at: datetime
+    progress: dict[str, Any] = Field(default_factory=dict)
+    topic_plan: dict[str, Any] | None = None
+    coverage_report: dict[str, Any] | None = None
+    citations: list[dict[str, str]] = Field(default_factory=list)
+    duration_seconds: float | None = None
 
 
 class VideoResult(BaseModel):
@@ -48,6 +53,7 @@ class VideoResult(BaseModel):
     status: str
     video_url: str
     subtitles_path: str | None = None
+    subtitles_url: str | None = None
 
 
 class NotesResult(BaseModel):

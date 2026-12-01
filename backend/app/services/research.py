@@ -126,7 +126,7 @@ def _normalize_result(raw: dict[str, Any], query: str, provider: str, topic: str
     url = _canonical_url(str(raw.get("url") or raw.get("link") or ""))
     title = extract_relevant_content(str(raw.get("title") or ""), 300)
     content = extract_relevant_content(
-        str(raw.get("content") or raw.get("snippet") or raw.get("description") or "")
+        str(raw.get("raw_content") or raw.get("content") or raw.get("snippet") or raw.get("description") or "")
     )
     if not url or not title or not content:
         return None
@@ -163,6 +163,7 @@ async def _search_tavily(client: httpx.AsyncClient, query: str, settings: Settin
             "topic": "general",
             "max_results": min(max(settings.research_max_results, 1), 20),
             "include_answer": False,
+            "include_raw_content": True,
         },
     )
     response.raise_for_status()
