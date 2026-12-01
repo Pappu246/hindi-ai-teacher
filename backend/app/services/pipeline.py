@@ -6,6 +6,7 @@ import json
 import re
 from typing import Any, Awaitable, Callable
 from app.services.content import ContentGenerationService
+from app.services.arithmetic import numeric_equality_issue
 from app.services.coverage import CoverageService, coverage_report
 from app.services.fact_checking import FactCheckingService
 from app.services.research import ResearchService
@@ -29,6 +30,12 @@ def require_verified_narration(script: dict, verification: dict) -> None:
     """Do not let claim extraction omissions silently pass the delivery gate."""
     if verification["status"] != "passed" or not verification["citation_accuracy"]:
         raise NeedsReview("Unsupported content or invalid citations require targeted correction")
+    # Apply the independent negative guard at delivery too: an old cached
+    # Supported verdict must not bypass a newly introduced correctness check.
+    for claim in verification["claims"]:
+        arithmetic_issue = numeric_equality_issue(claim["claim_text"])
+        if arithmetic_issue:
+            raise NeedsReview(arithmetic_issue)
     for scene in script["scenes"]:
         text = scene["narration"]
         covered = bytearray(len(text))

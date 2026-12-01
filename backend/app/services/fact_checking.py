@@ -13,6 +13,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from app.core.config import Settings, get_settings
+from app.services.arithmetic import numeric_equality_issue
 
 logger = logging.getLogger(__name__)
 
@@ -187,9 +188,18 @@ def _apply_verdicts(
             elif assessment.supports_claim:
                 issues.append(f"{claim.claim_id}: citation {assessment.source_id} lacks a supporting evidence excerpt")
 
+        assessment_ids = [item.source_id for item in assessments]
+        if len(assessment_ids) != len(set(assessment_ids)):
+            issues.append(f"{claim.claim_id}: duplicate source assessments returned by verifier")
+            status = "Needs More Evidence"
+            reason = "Conflicting or duplicate source assessments require independent review."
         if status == "Supported" and not valid_supporting_ids:
             status = "Needs More Evidence"
             reason = "Verifier did not provide a valid source-specific supporting excerpt."
+        arithmetic_issue = numeric_equality_issue(claim.exact_text)
+        if status == "Supported" and arithmetic_issue:
+            status = "Needs More Evidence"
+            reason = arithmetic_issue
         if status == "Supported":
             supported_count += 1
             citation_ids_used.update(valid_supporting_ids)
