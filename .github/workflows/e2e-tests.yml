@@ -17,7 +17,8 @@ jobs:
           cache-dependency-path: backend/requirements.txt
       - name: Install Unicode PDF fonts
         run: sudo apt-get update && sudo apt-get install -y fonts-noto-core
-      - run: pip install -r backend/requirements.txt
+      - name: Install patched build tooling and application dependencies
+        run: python -m pip install --upgrade -r backend/build-requirements.txt && python -m pip install -r backend/requirements.txt
       - name: Unit and mocked integration (not live provider E2E)
         working-directory: backend
         run: pytest -q

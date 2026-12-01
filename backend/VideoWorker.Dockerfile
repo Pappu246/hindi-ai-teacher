@@ -11,8 +11,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN python3 -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements.txt build-requirements.txt ./
+RUN python3 -m pip install --no-cache-dir --upgrade -r build-requirements.txt \
+    && python3 -m pip install --no-cache-dir -r requirements.txt
 
 COPY video_renderer ./video_renderer
 RUN cd video_renderer && npm ci --omit=dev
