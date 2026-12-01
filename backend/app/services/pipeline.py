@@ -8,6 +8,7 @@ from typing import Any, Awaitable, Callable
 from app.services.content import ContentGenerationService
 from app.services.arithmetic import numeric_equality_issue
 from app.services.coverage import CoverageService, coverage_report
+from app.services.scope_review import ScopeReviewService, ScopeValidationError
 from app.services.fact_checking import FactCheckingService
 from app.services.research import ResearchService
 from app.services.tts import SarvamTTSService
@@ -58,9 +59,10 @@ def require_verified_narration(script: dict, verification: dict) -> None:
 
 
 class Pipeline:
-    def __init__(self, store: Any, *, coverage=None, research=None, content=None, facts=None, tts=None, video=None, notes=None):
+    def __init__(self, store: Any, *, coverage=None, scope_review=None, research=None, content=None, facts=None, tts=None, video=None, notes=None):
         self.store = store
         self.coverage = coverage or CoverageService()
+        self.scope_review = scope_review or ScopeReviewService()
         self.research = research or ResearchService()
         self.content = content or ContentGenerationService()
         self.facts = facts or FactCheckingService()
@@ -93,7 +95,24 @@ class Pipeline:
         topic, level, job_id = job["topic"], job["education_level"], str(job["id"])
         await self.store.progress("planning", {})
         plan = await self.cached("plan", [topic, level], lambda: self.coverage.plan(topic, level))
-        await self.store.progress("planning", {"plan": plan})
+        try:
+            # Structural validation is repeated even when the plan came from cache.
+            self.scope_review.validate_plan(topic, level, plan)
+            audit_inputs = [self.scope_review.VERSION, topic, level, plan]
+            audit = await self.cached(
+                "scope-audit", audit_inputs,
+                lambda: self.scope_review.review(topic, level, plan),
+            )
+            # Re-check cached audit identity, schema, references and blocking findings.
+            audit = self.scope_review.validate_audit(topic, level, plan, audit)
+        except ScopeValidationError as exc:
+            await self.store.progress("needs_review", {
+                "plan": plan, "scope_audit_error": str(exc), "scope_gate": "blocked",
+            })
+            raise NeedsReview(f"Independent topic scope validation failed: {exc}") from exc
+        await self.store.progress("planning", {
+            "plan": plan, "scope_audit": audit, "scope_gate": "passed",
+        })
         sections = []
         for index, subtopic in enumerate(plan["subtopics"]):
             details = {"total_subtopics": len(plan["subtopics"]), "completed_subtopics": index,
