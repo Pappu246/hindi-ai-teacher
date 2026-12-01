@@ -26,8 +26,14 @@ def assemble_video_task(
             generation_job_id, script, audio_assets,
             background_music_path=background_music_path,
         ))
-    except (httpx.HTTPError, TimeoutError) as exc:
-        logger.exception("Transient video assembly error for %s", generation_job_id)
+    except httpx.HTTPStatusError as exc:
+        if exc.response.status_code not in {408, 429} and exc.response.status_code < 500:
+            logger.exception("Non-retryable provider/storage response for %s", generation_job_id)
+            raise
+        logger.exception("Transient HTTP response during video assembly for %s", generation_job_id)
+        raise self.retry(exc=exc) from exc
+    except (httpx.TransportError, TimeoutError) as exc:
+        logger.exception("Transient network error during video assembly for %s", generation_job_id)
         raise self.retry(exc=exc) from exc
     except Exception:
         logger.exception("Non-retryable video assembly failure for %s", generation_job_id)
