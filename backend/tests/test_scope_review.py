@@ -147,6 +147,10 @@ async def test_review_prompt_builds_independent_outline_and_blocks_unmapped_requ
         system_prompt=body["messages"][0]["content"].lower()
         assert "independently derive an expected_scope checklist" in system_prompt
         assert "do not use the proposed plan as the outline" in system_prompt
+        assert "missing prerequisites" in system_prompt
+        assert "exclusions hiding required material" in system_prompt
+        assert "objective gaps" in system_prompt
+        assert "topic drift" in system_prompt
         user_payload=json.loads(body["messages"][1]["content"])
         assert user_payload["requested_topic"]=="Binary Search"
         assert user_payload["education_level"]=="class_11_12"
@@ -221,7 +225,7 @@ async def test_provider_failure_is_persisted_as_needs_review_before_research():
 
 
 @pytest.mark.asyncio
-async def test_cached_plan_and_audit_are_revalidated_without_reviewer_call():
+async def test_cached_plan_and_valid_audit_are_reused_without_reviewer_call():
     store=Store(); value=make_plan(); reviewer=Reviewer()
     await store.put("v1/plan/"+fingerprint(["Binary Search","class_11_12"]),value)
     key="v1/scope-audit/"+fingerprint([ScopeReviewService.VERSION,"Binary Search","class_11_12",value])
@@ -230,3 +234,35 @@ async def test_cached_plan_and_audit_are_revalidated_without_reviewer_call():
     with pytest.raises(NeedsReview,match="No trusted evidence"):
         await worker.run({"id":str(uuid4()),"topic":"Binary Search","education_level":"class_11_12"})
     assert reviewer.calls==0
+
+
+@pytest.mark.asyncio
+async def test_cached_invalid_scope_audit_is_blocked_before_research():
+    store = Store()
+    value = make_plan()
+    reviewer = Reviewer()
+    research = NoResearch()
+    await store.put("v1/plan/" + fingerprint(["Binary Search", "class_11_12"]), value)
+    invalid_audit = audit_for(value)
+    invalid_audit["expected_scope"][0]["covered_by_subtopic_id"] = "invented"
+    audit_key = "v1/scope-audit/" + fingerprint([
+        ScopeReviewService.VERSION, "Binary Search", "class_11_12", value
+    ])
+    await store.put(audit_key, invalid_audit)
+
+    worker = Pipeline(
+        store, coverage=Planner(), scope_review=reviewer, research=research
+    )
+    with pytest.raises(NeedsReview, match="Independent topic scope validation failed"):
+        await worker.run({
+            "id": str(uuid4()),
+            "topic": "Binary Search",
+            "education_level": "class_11_12",
+        })
+
+    assert reviewer.calls == 0
+    assert research.calls == 0
+    assert any(
+        stage == "needs_review" and details.get("scope_gate") == "blocked"
+        for stage, details in store.events
+    )
