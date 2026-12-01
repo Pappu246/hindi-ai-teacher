@@ -1,6 +1,6 @@
 import React from "react";
 import {
-  AbsoluteFill, Audio, Sequence, interpolate, useCurrentFrame, useVideoConfig,
+  AbsoluteFill, Audio, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConfig,
 } from "remotion";
 
 type RenderScene = {
@@ -100,7 +100,7 @@ const SceneSlide: React.FC<{
       <div style={{position: "absolute", left: 112, bottom: 28, fontSize: 18, color: "#94A3B8"}}>
         Learn • Understand • Revise
       </div>
-      <Audio src={scene.audioSrc} />
+      <Audio src={staticFile(scene.audioSrc)} />
     </AbsoluteFill>
   );
 };
