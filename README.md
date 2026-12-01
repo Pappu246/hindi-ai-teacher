@@ -61,17 +61,36 @@ See [docs/api.md](docs/api.md) for endpoint details.
 
 The `backend.app.services.research` module creates three focused queries per topic (fundamentals, mechanism, and applications), searches with Tavily or Serper, extracts provider-returned evidence text, deduplicates URLs, and ranks trusted educational/government/academic domains ahead of less authoritative sources.
 
-Configure `RESEARCH_PROVIDER=tavily` or `serper`, plus the corresponding `TAVILY_API_KEY` or `SERPER_API_KEY`. Call `ResearchService().research_and_save(...)` from the generation worker. Retrieved evidence is stored in `research_sources`; claim-level citations remain the responsibility of fact-checking.
+Configure:
+- `RESEARCH_PROVIDER=tavily` or `serper`
+- `TAVILY_API_KEY` for Tavily
+- `SERPER_API_KEY` for Serper (also used as fallback when configured)
+
+Call `ResearchService().research_and_save(pool, generation_job_id, topic, education_level)` from the generation worker to retrieve and persist sources. Retrieved evidence is stored in `research_sources`; claim-level citations remain the responsibility of the fact-checking stage and must not be fabricated during retrieval.
 
 ## Hindi teacher script generation
 
-`backend.app.services.content.ContentGenerationService` converts a topic and retrieved evidence records into a validated scene-wise JSON script. It applies the fixed class-wise language policy, requires citation IDs on every scene, rejects IDs not present in the supplied evidence set, and returns source metadata copied from evidence records. Output contains 3–12 scenes, a 180–300 second duration, slide text, visual directions, and exactly three revision questions.
+The backend service `app.services.content.ContentGenerationService` converts a topic and retrieved evidence records into a validated scene-wise JSON script. It applies the fixed class-wise language policy, requires citation IDs on every scene, rejects IDs not present in the supplied evidence set, and returns source metadata copied from the evidence records rather than trusting model-generated URLs. The output contains 3–12 scenes, a 180–300 second duration, slide text, visual directions, and exactly three revision questions.
 
-Configure `CONTENT_PROVIDER=openai`, `OPENAI_API_KEY`, `OPENAI_BASE_URL`, and `CONTENT_MODEL`. The current adapter supports OpenAI only. See [docs/content-generation.md](docs/content-generation.md).
+Configure `CONTENT_PROVIDER=openai`, `OPENAI_API_KEY`, `OPENAI_BASE_URL` (default OpenAI API base), and `CONTENT_MODEL` (default `gpt-4.1-mini`). The current adapter supports OpenAI only; the provider setting deliberately rejects unsupported values rather than silently routing to another vendor.
+
+Example worker-side call:
+
+```python
+script = await ContentGenerationService().generate_script(
+    topic=job.topic,
+    education_level=job.education_level,
+    evidence_sources=research_records,  # each record needs a stable source_id
+)
+```
+
+The service does not yet enqueue or persist generated scripts. Celery orchestration, claim-level fact-checking, and pipeline wiring remain separate implementation steps. See [docs/content-generation.md](docs/content-generation.md).
 
 ## Claim-level fact-checking
 
-`FactCheckingService.verify_script(script, evidence_sources)` extracts atomic claims, verifies them against retrieved evidence, checks source IDs and verbatim evidence excerpts, and removes unsupported/unverified claims from publishable narration. See [docs/fact-checking.md](docs/fact-checking.md). This is LLM-assisted verification, not a guarantee of truth.
+`FactCheckingService.verify_script(script, evidence_sources)` performs two stages: atomic claim extraction with exact narration spans, then per-claim verification against retrieved evidence. It returns `Supported`, `Unsupported`, or `Needs More Evidence`, checks source IDs and source-specific evidence excerpts, and removes unsupported and unverified claims from the publishable narration. Needs More Evidence claims remain in the report but are withheld from the output script.
+
+Call `verify_and_save(pool, generation_job_id, script, evidence_sources)` to persist the report and filtered script. Apply `supabase/migrations/0003_fact_check_results.sql`. See [docs/fact-checking.md](docs/fact-checking.md). This is LLM-assisted verification, not a guarantee of truth; semantic review and independent source checks remain important.
 
 ## Hindi/Hinglish voice-over (Sarvam AI)
 
@@ -87,6 +106,7 @@ Configure:
 - Audio settings: `SARVAM_AUDIO_CODEC=wav`, `SARVAM_SAMPLE_RATE=22050`
 
 Example worker-side call:
+
 ```python
 audio_assets = await SarvamTTSService().synthesize_script(
     generation_job_id=job.id,
@@ -99,12 +119,12 @@ The service expands explicitly tagged `<formula>...</formula>` spans, applies a 
 ## Supabase setup
 
 1. Create a Supabase project and copy its Project URL and anon key.
-2. Copy the PostgreSQL connection string from Project Settings → Database → Connection string into `SUPABASE_DB_URL`.
-3. Run migrations `0001_initial_schema.sql`, `0002_research_sources.sql`, and `0003_fact_check_results.sql`.
+2. Copy the PostgreSQL connection string from **Project Settings → Database → Connection string** into `SUPABASE_DB_URL`. Use the pooler connection string if your host cannot connect over IPv6.
+3. Run migrations `0001_initial_schema.sql`, `0002_research_sources.sql`, and `0003_fact_check_results.sql` in the SQL Editor.
 4. Create a **private** Storage bucket named `generated-media`.
-5. Set Supabase, research, content, and Sarvam secrets in local `.env`.
+5. Set Supabase, research provider, content generation and Sarvam secrets in your local `.env`.
 
-Keep the service-role key, database password, Tavily key, Serper key, OpenAI key, and Sarvam key backend-only. Never prefix them with `NEXT_PUBLIC_`.
+Keep the service-role key, database password, Tavily key, Serper key, OpenAI key and Sarvam key backend-only. Never prefix them with `NEXT_PUBLIC_`.
 
 ## Checks
 - Backend: `cd backend && pytest`
@@ -113,6 +133,6 @@ Keep the service-role key, database password, Tavily key, Serper key, OpenAI key
 
 ## Security and current limitations
 - `.env*` is ignored except `.env.example`.
-- User-owned jobs are scoped through Supabase Auth and RLS.
-- Search provider content is untrusted input and is not automatically treated as fact.
-- Topic API currently queues jobs but does not yet enqueue Celery generation tasks. Research, script generation, fact-checking, TTS and rendering still need end-to-end pipeline integration.
+- Every topic query is scoped to the authenticated user. Research source rows inherit ownership through their generation job and have RLS enabled.
+- Search provider content is untrusted input. The research service does not treat it as instructions or mark it as fact-checked.
+- The research service is ready to be called by a worker, but the current topic API still does not enqueue Celery generation tasks. Research, script generation, fact-checking, TTS and rendering must be connected in the pipeline.
