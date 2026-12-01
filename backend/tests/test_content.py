@@ -79,6 +79,13 @@ def test_script_schema_rejects_non_sequential_scenes() -> None:
         GeneratedScript.model_validate(payload)
 
 
+def test_script_schema_rejects_wrong_language_policy() -> None:
+    payload = valid_response()
+    payload["language_policy"] = get_language_policy("graduation").model_dump()
+    with pytest.raises(ValueError):
+        GeneratedScript.model_validate(payload)
+
+
 @pytest.mark.asyncio
 async def test_generation_returns_only_grounded_citations() -> None:
     response_payload = {
