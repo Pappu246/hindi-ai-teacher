@@ -46,8 +46,6 @@ services:
       SARVAM_TEMPERATURE: ${SARVAM_TEMPERATURE:-0.6}
       SARVAM_ENABLE_PREPROCESSING: ${SARVAM_ENABLE_PREPROCESSING:-false}
       SARVAM_DICT_ID: ${SARVAM_DICT_ID:-}
-      SUPABASE_URL: ${SUPABASE_URL:-}
-      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
     depends_on:
       redis:
         condition: service_healthy
