@@ -9,6 +9,7 @@ import httpx
 import pytest
 from app.services.content import GeneratedScript
 from app.services.coverage import (TopicPlan, Subtopic, AssessmentBatch, validate_assessments, coverage_report)
+from app.services.scope_review import ScopeReviewService
 from app.services.pipeline import Pipeline, NeedsReview, Cancelled, require_verified_narration
 from app.services.notes import full_notes, write_pdf
 from app.services.video import VideoAssemblyService, build_subtitle_cues
@@ -81,8 +82,24 @@ class FakeProviders:
         return {"notes":full_notes(script), "pdf_notes_path":"test/notes.pdf"}
 
 
+class FakeScopeReview:
+    VERSION = ScopeReviewService.VERSION
+    def validate_plan(self, topic, level, plan):
+        return ScopeReviewService.validate_plan(topic, level, plan)
+    def validate_audit(self, topic, level, plan, audit):
+        return ScopeReviewService.validate_audit(topic, level, plan, audit)
+    async def review(self, topic, level, plan):
+        return {
+            "topic": topic, "education_level": level,
+            "plan_fingerprint": ScopeReviewService.fingerprint_plan(topic, level, plan),
+            "complete": True, "summary": "Mock audit confirms the fixture scope.",
+            "findings": [],
+        }
+
+
 def pipeline(store, fake):
-    return Pipeline(store, coverage=fake, research=fake, content=fake, facts=fake, tts=fake, video=fake, notes=fake)
+    return Pipeline(store, coverage=fake, scope_review=FakeScopeReview(), research=fake,
+                    content=fake, facts=fake, tts=fake, video=fake, notes=fake)
 
 
 @pytest.mark.parametrize('count,seconds,level', [(1,2,'class_6_8'), (6,120,'class_9_10'), (25,150,'class_11_12'), (75,300,'graduation')])
