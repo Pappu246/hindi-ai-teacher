@@ -15,14 +15,14 @@ class ScopeFinding(StrictModel):
     kind: Literal["omitted_subtopic", "exclusion_conflict", "missing_prerequisite", "objective_gap", "topic_drift"]
     severity: Literal["blocking", "warning"]
     description: str = Field(min_length=12, max_length=1200)
-    affected_subtopic_id: str | None = Field(default=None, max_length=80)
+    affected_subtopic_id: str | None = Field(default=None, pattern=r"^[a-zA-Z0-9_-]+$")
     suggested_subtopic: str | None = Field(default=None, max_length=240)
     evidence: str = Field(default="", max_length=1200)
 
 class ExpectedScopeItem(StrictModel):
     title: str = Field(min_length=2, max_length=240)
     rationale: str = Field(min_length=12, max_length=800)
-    covered_by_subtopic_id: str | None = Field(default=None, max_length=80)
+    covered_by_subtopic_id: str | None = Field(default=None, pattern=r"^[a-zA-Z0-9_-]+$")
 
 
 class ScopeAudit(StrictModel):
@@ -90,7 +90,7 @@ class ScopeReviewService:
         known = {item["id"] for item in plan["subtopics"]}
         if any(f.affected_subtopic_id and f.affected_subtopic_id not in known for f in parsed.findings):
             raise ScopeValidationError("Scope audit contains a hallucinated subtopic reference")
-        if any(item.covered_by_subtopic_id and item.covered_by_subtopic_id not in known
+        if any(item.covered_by_subtopic_id is not None and item.covered_by_subtopic_id not in known
                for item in parsed.expected_scope):
             raise ScopeValidationError("Scope audit contains a hallucinated expected-scope mapping")
         uncovered = [
