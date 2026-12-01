@@ -154,6 +154,32 @@ def test_claim_extraction_rejects_duplicate_ids() -> None:
         ]})
 
 
+def test_duplicate_verdicts_downgrade_claim_and_remove_it() -> None:
+    source_map = {"src-1": {
+        "source_id": "src-1", "title": "Water science", "url": "https://example.edu/water",
+        "publisher": "Example University", "evidence": SOURCES[0]["content"],
+    }}
+    claim = ExtractedClaim(claim_id="C1", scene_number=1, exact_text="Water evaporates due to heat.")
+    supported = ClaimVerdict(
+        claim_id="C1",
+        status="Supported",
+        reason="Supported.",
+        citation_assessments=[CitationAssessment(
+            source_id="src-1", supports_claim=True,
+            evidence_excerpt="Heat from the Sun causes liquid water to evaporate.",
+        )],
+    )
+    conflicting = ClaimVerdict(
+        claim_id="C1",
+        status="Unsupported",
+        reason="Conflicting duplicate verdict.",
+    )
+    result = _apply_verdicts(SCRIPT, [claim], [supported, conflicting], source_map)
+    assert result.claims[0]["status"] == "Needs More Evidence"
+    assert "Water evaporates due to heat." not in result.script["scenes"][0]["narration"]
+    assert result.status == "needs_review"
+
+
 @pytest.mark.asyncio
 async def test_two_stage_extraction_and_verification_api_flow() -> None:
     replies = [
