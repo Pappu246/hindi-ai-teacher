@@ -1,0 +1,39 @@
+name: E2E Acceptance Contracts
+
+on:
+  pull_request:
+    paths:
+      - "backend/app/services/content.py"
+      - "backend/app/services/research.py"
+      - "backend/tests/e2e/**"
+      - ".github/workflows/e2e-tests.yml"
+  push:
+    branches:
+      - feature/e2e-testing
+    paths:
+      - "backend/app/services/content.py"
+      - "backend/app/services/research.py"
+      - "backend/tests/e2e/**"
+      - ".github/workflows/e2e-tests.yml"
+
+jobs:
+  topic-acceptance:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run ten-topic acceptance tests
+        run: pytest tests/e2e -q

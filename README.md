@@ -163,3 +163,32 @@ The Celery task runs via Redis and stores:
 
 The worker updates generation_jobs.video_path, subtitles_path, and status. Subtitles are burned into the MP4 and provided as an SRT sidecar. Their sentence timings are estimated from text length and measured scene audio duration; word-level forced alignment is not implemented. The current visuals are scene-specific vector/card slides derived from the script's title, on-screen text, and visual description; external generated images are not included. See docs/video-assembly.md.
 
+
+
+## Ten-topic E2E acceptance testing
+
+The ten-topic acceptance matrix and offline validators live in `backend/tests/e2e/`.
+It covers Photosynthesis, Newton's Laws, Quadratic Equations, Linear Regression,
+Overfitting, DBMS Normalization, OOP Concepts, Indian Constitution Basics,
+Time and Work, and Human Digestive System.
+
+Run the offline contract suite:
+
+```bash
+cd backend
+pip install -r requirements.txt
+pytest tests/e2e -q
+```
+
+The suite validates class-level policies, three research query angles, script
+schema and duration, expected concept coverage, citation IDs, fact-check filtering,
+audio segment coverage, SRT timing, MP4 metadata (when ffprobe is installed),
+and PDF file signatures. GitHub Actions runs these acceptance tests for relevant
+pull requests.
+
+**Important limitation:** these are offline acceptance-contract tests, not a
+provider-backed end-to-end generation run. The Research -> Content -> Fact-check
+-> TTS -> Video stages are not yet connected by one generation orchestrator, and
+the notes/PDF generator is not yet implemented. Do not report a topic as E2E
+passed until a real job has produced and passed validation for every required
+artifact. See `backend/tests/e2e/README.md` for the manifest contract and scope.
