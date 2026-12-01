@@ -1,0 +1,4 @@
+Verify every factual claim in the draft against the supplied evidence only.
+For each claim return: claim, supporting source IDs, verdict (supported/contradicted/insufficient), rationale, and corrected wording if needed.
+Do not infer support from a source title alone. Remove or correct contradicted and insufficient claims.
+Never fabricate citations.
