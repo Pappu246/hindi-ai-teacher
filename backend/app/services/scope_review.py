@@ -84,7 +84,7 @@ class ScopeReviewService:
         if any(f.affected_subtopic_id and f.affected_subtopic_id not in known for f in parsed.findings):
             raise ScopeValidationError("Scope audit contains a hallucinated subtopic reference")
         # Core omissions and contradictions cannot be downgraded to warnings.
-        hard_block_kinds = {"omitted_subtopic", "exclusion_conflict", "missing_prerequisite"}
+        hard_block_kinds = {"omitted_subtopic", "exclusion_conflict", "missing_prerequisite", "objective_gap", "topic_drift"}
         blockers = [
             f.description for f in parsed.findings
             if f.kind in hard_block_kinds or f.severity == "blocking"

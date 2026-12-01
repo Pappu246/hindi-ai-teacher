@@ -42,7 +42,7 @@ def test_omitted_core_subtopic_is_blocked():
         ScopeReviewService.validate_audit(value["topic"],value["education_level"],value,audit)
 
 
-@pytest.mark.parametrize("kind", ["omitted_subtopic", "exclusion_conflict", "missing_prerequisite"])
+@pytest.mark.parametrize("kind", ["omitted_subtopic", "exclusion_conflict", "missing_prerequisite", "objective_gap", "topic_drift"])
 def test_core_scope_findings_cannot_be_downgraded_to_warning(kind):
     value=make_plan(); audit=audit_for(value)
     audit["findings"]=[{"kind":kind,"severity":"warning",
