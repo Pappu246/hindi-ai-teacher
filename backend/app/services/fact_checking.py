@@ -10,7 +10,7 @@ from uuid import UUID
 
 import asyncpg
 import httpx
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from app.core.config import Settings, get_settings
 
@@ -29,6 +29,13 @@ class ExtractedClaim(BaseModel):
 class ClaimExtraction(BaseModel):
     model_config = ConfigDict(extra="forbid")
     claims: list[ExtractedClaim] = Field(max_length=100)
+
+    @model_validator(mode="after")
+    def validate_unique_claim_ids(self) -> "ClaimExtraction":
+        ids = [claim.claim_id for claim in self.claims]
+        if len(ids) != len(set(ids)):
+            raise ValueError("Claim IDs must be unique")
+        return self
 
 
 class CitationAssessment(BaseModel):
@@ -162,6 +169,11 @@ def _apply_verdicts(
                 issues.append(f"{claim.claim_id}: unknown citation ID {assessment.source_id}")
                 continue
             if assessment.supports_claim and assessment.evidence_excerpt.strip():
+                if assessment.evidence_excerpt not in sources[assessment.source_id]["evidence"]:
+                    issues.append(
+                        f"{claim.claim_id}: citation {assessment.source_id} excerpt is not present in retrieved source text"
+                    )
+                    continue
                 valid_supporting_ids.append(assessment.source_id)
             elif assessment.supports_claim:
                 issues.append(f"{claim.claim_id}: citation {assessment.source_id} lacks a supporting evidence excerpt")
