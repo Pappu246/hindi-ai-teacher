@@ -10,7 +10,7 @@ if (!propsFile || !outputFile) {
 
 const inputProps = JSON.parse(await readFile(propsFile, "utf8"));
 const entryPoint = path.resolve("src/index.tsx");
-const serveUrl = await bundle({ entryPoint });
+const serveUrl = await bundle({ entryPoint, publicDir: path.resolve("public") });
 const composition = await selectComposition({
   serveUrl,
   id: "HindiExplainer",
