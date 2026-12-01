@@ -22,6 +22,11 @@ class Settings(BaseSettings):
     serper_api_key: str | None = None
     research_max_results: int = 8
 
+    content_provider: str = "openai"
+    openai_api_key: str | None = None
+    openai_base_url: str = "https://api.openai.com/v1"
+    content_model: str = "gpt-4.1-mini"
+
     model_config = SettingsConfigDict(env_file="../.env", extra="ignore")
 
 
