@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, HttpUrl
+from pydantic import BaseModel, Field, field_validator
 
 
 EducationLevel = Literal["class_6_8", "class_9_10", "class_11_12", "graduation"]
@@ -13,6 +13,14 @@ class TopicCreate(BaseModel):
     topic: str = Field(min_length=2, max_length=240)
     education_level: EducationLevel
     language_mode: LanguageMode = "hi-en"
+
+    @field_validator("topic")
+    @classmethod
+    def normalize_topic(cls, value: str) -> str:
+        normalized = value.strip()
+        if len(normalized) < 2:
+            raise ValueError("Topic must contain at least two non-whitespace characters")
+        return normalized
 
 
 class TopicCreated(BaseModel):
