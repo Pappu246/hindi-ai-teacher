@@ -1,0 +1,12 @@
+{
+  "id": "R01-renderer-browser-selection",
+  "status": "PASS",
+  "usable_configured_browser": "Chromium 158.0.8127.0",
+  "product_exit_code": 0,
+  "configured_CHROME_BIN": "/tmp/chromium",
+  "download_attempted": false,
+  "stdout": "",
+  "stderr": "",
+  "entrypoint": "render.mjs",
+  "boundary": "Actual renderer entrypoint from the indicated checkout or control file, configured local Chromium and synthetic tone/slide. Not provider-backed educational generation. Failure if configured-browser operation attempts a Chrome download."
+}

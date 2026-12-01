@@ -1,0 +1,20 @@
+{
+  "status": "PASS",
+  "actual_renderer_scene_calls": [
+    1,
+    2,
+    1,
+    1
+  ],
+  "duration_seconds": 4.053,
+  "storage_requests": 41,
+  "checks": [
+    "valid delivery reused",
+    "missing final reassembled without rerendering",
+    "invalid VTT regenerated without rerendering",
+    "only missing scene rerendered",
+    "only corrupt scene rerendered",
+    "403 propagated without rerender"
+  ],
+  "boundary": "Actual production Remotion/FFmpeg and Pipeline.cached; in-memory object transport and store, synthetic tone/slides, no real lesson or worker restart."
+}

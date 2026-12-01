@@ -1,0 +1,171 @@
+FFFFFF.......FFFFFFFF                                                    [100%]
+=================================== FAILURES ===================================
+_ test_false_numeric_claim_blocked_even_with_cached_supported_verdict[2 + 2 = 5.] _
+
+equation = '2 + 2 = 5.'
+
+    @pytest.mark.parametrize('equation', ['2 + 2 = 5.', '10 / 2 = 3', '(3 - 1) * 4 = 6',
+                                         '0.1 + 0.2 = 0.4', '२ + २ = ५।', '1 / 0 = 1'])
+    def test_false_numeric_claim_blocked_even_with_cached_supported_verdict(equation):
+        script = {'scenes': [{'scene_number': 1, 'narration': equation}]}
+>       with pytest.raises(NeedsReview, match='arithmetic'):
+E       Failed: DID NOT RAISE <class 'app.services.pipeline.NeedsReview'>
+
+backend/tests/test_independent_guards.py:13: Failed
+_ test_false_numeric_claim_blocked_even_with_cached_supported_verdict[10 / 2 = 3] _
+
+equation = '10 / 2 = 3'
+
+    @pytest.mark.parametrize('equation', ['2 + 2 = 5.', '10 / 2 = 3', '(3 - 1) * 4 = 6',
+                                         '0.1 + 0.2 = 0.4', '२ + २ = ५।', '1 / 0 = 1'])
+    def test_false_numeric_claim_blocked_even_with_cached_supported_verdict(equation):
+        script = {'scenes': [{'scene_number': 1, 'narration': equation}]}
+>       with pytest.raises(NeedsReview, match='arithmetic'):
+E       Failed: DID NOT RAISE <class 'app.services.pipeline.NeedsReview'>
+
+backend/tests/test_independent_guards.py:13: Failed
+_ test_false_numeric_claim_blocked_even_with_cached_supported_verdict[(3 - 1) * 4 = 6] _
+
+equation = '(3 - 1) * 4 = 6'
+
+    @pytest.mark.parametrize('equation', ['2 + 2 = 5.', '10 / 2 = 3', '(3 - 1) * 4 = 6',
+                                         '0.1 + 0.2 = 0.4', '२ + २ = ५।', '1 / 0 = 1'])
+    def test_false_numeric_claim_blocked_even_with_cached_supported_verdict(equation):
+        script = {'scenes': [{'scene_number': 1, 'narration': equation}]}
+>       with pytest.raises(NeedsReview, match='arithmetic'):
+E       Failed: DID NOT RAISE <class 'app.services.pipeline.NeedsReview'>
+
+backend/tests/test_independent_guards.py:13: Failed
+_ test_false_numeric_claim_blocked_even_with_cached_supported_verdict[0.1 + 0.2 = 0.4] _
+
+equation = '0.1 + 0.2 = 0.4'
+
+    @pytest.mark.parametrize('equation', ['2 + 2 = 5.', '10 / 2 = 3', '(3 - 1) * 4 = 6',
+                                         '0.1 + 0.2 = 0.4', '२ + २ = ५।', '1 / 0 = 1'])
+    def test_false_numeric_claim_blocked_even_with_cached_supported_verdict(equation):
+        script = {'scenes': [{'scene_number': 1, 'narration': equation}]}
+>       with pytest.raises(NeedsReview, match='arithmetic'):
+E       Failed: DID NOT RAISE <class 'app.services.pipeline.NeedsReview'>
+
+backend/tests/test_independent_guards.py:13: Failed
+_ test_false_numeric_claim_blocked_even_with_cached_supported_verdict[\u0968 + \u0968 = \u096b\u0964] _
+
+equation = '२ + २ = ५।'
+
+    @pytest.mark.parametrize('equation', ['2 + 2 = 5.', '10 / 2 = 3', '(3 - 1) * 4 = 6',
+                                         '0.1 + 0.2 = 0.4', '२ + २ = ५।', '1 / 0 = 1'])
+    def test_false_numeric_claim_blocked_even_with_cached_supported_verdict(equation):
+        script = {'scenes': [{'scene_number': 1, 'narration': equation}]}
+>       with pytest.raises(NeedsReview, match='arithmetic'):
+E       Failed: DID NOT RAISE <class 'app.services.pipeline.NeedsReview'>
+
+backend/tests/test_independent_guards.py:13: Failed
+_ test_false_numeric_claim_blocked_even_with_cached_supported_verdict[1 / 0 = 1] _
+
+equation = '1 / 0 = 1'
+
+    @pytest.mark.parametrize('equation', ['2 + 2 = 5.', '10 / 2 = 3', '(3 - 1) * 4 = 6',
+                                         '0.1 + 0.2 = 0.4', '२ + २ = ५।', '1 / 0 = 1'])
+    def test_false_numeric_claim_blocked_even_with_cached_supported_verdict(equation):
+        script = {'scenes': [{'scene_number': 1, 'narration': equation}]}
+>       with pytest.raises(NeedsReview, match='arithmetic'):
+E       Failed: DID NOT RAISE <class 'app.services.pipeline.NeedsReview'>
+
+backend/tests/test_independent_guards.py:13: Failed
+_________ test_false_arithmetic_in_retrieved_source_still_cannot_pass __________
+
+    def test_false_arithmetic_in_retrieved_source_still_cannot_pass():
+>       assert fact_result('2 + 2 = 5.') .status != 'passed'
+E       AssertionError: assert 'passed' != 'passed'
+E        +  where 'passed' = FactCheckResult(status='passed', original_claim_count=1, supported_claim_count=1, unsupported_claim_count=0, needs_mor...rc']}], 'citations': [{'source_id': 'src', 'title': 'Fixture', 'url': 'https://example.edu', 'publisher': 'Fixture'}]}).status
+E        +    where FactCheckResult(status='passed', original_claim_count=1, supported_claim_count=1, unsupported_claim_count=0, needs_mor...rc']}], 'citations': [{'source_id': 'src', 'title': 'Fixture', 'url': 'https://example.edu', 'publisher': 'Fixture'}]}) = fact_result('2 + 2 = 5.')
+
+backend/tests/test_independent_guards.py:33: AssertionError
+____________ test_duplicate_opposing_source_assessments_fail_closed ____________
+
+    def test_duplicate_opposing_source_assessments_fail_closed():
+        text = 'Ice melts when heated.'
+        assessments = [CitationAssessment(source_id='src', supports_claim=value, evidence_excerpt=text)
+                       for value in [True, False]]
+        result = fact_result(text, assessments)
+>       assert result.status != 'passed'
+E       AssertionError: assert 'passed' != 'passed'
+E        +  where 'passed' = FactCheckResult(status='passed', original_claim_count=1, supported_claim_count=1, unsupported_claim_count=0, needs_mor...rc']}], 'citations': [{'source_id': 'src', 'title': 'Fixture', 'url': 'https://example.edu', 'publisher': 'Fixture'}]}).status
+
+backend/tests/test_independent_guards.py:41: AssertionError
+_ test_numeric_guard_never_executes_or_claims_to_prove_symbolic_math[F = m * a] _
+
+text = 'F = m * a'
+
+    @pytest.mark.parametrize('text', ['F = m * a', 'x + 2 = 5', '2 ** 1000000000 = 1',
+                                     '__import__("os").system("false") = 0'])
+    def test_numeric_guard_never_executes_or_claims_to_prove_symbolic_math(text):
+>       from app.services.arithmetic import numeric_equality_issue
+E       ModuleNotFoundError: No module named 'app.services.arithmetic'
+
+backend/tests/test_independent_guards.py:48: ModuleNotFoundError
+_ test_numeric_guard_never_executes_or_claims_to_prove_symbolic_math[x + 2 = 5] _
+
+text = 'x + 2 = 5'
+
+    @pytest.mark.parametrize('text', ['F = m * a', 'x + 2 = 5', '2 ** 1000000000 = 1',
+                                     '__import__("os").system("false") = 0'])
+    def test_numeric_guard_never_executes_or_claims_to_prove_symbolic_math(text):
+>       from app.services.arithmetic import numeric_equality_issue
+E       ModuleNotFoundError: No module named 'app.services.arithmetic'
+
+backend/tests/test_independent_guards.py:48: ModuleNotFoundError
+_ test_numeric_guard_never_executes_or_claims_to_prove_symbolic_math[2 ** 1000000000 = 1] _
+
+text = '2 ** 1000000000 = 1'
+
+    @pytest.mark.parametrize('text', ['F = m * a', 'x + 2 = 5', '2 ** 1000000000 = 1',
+                                     '__import__("os").system("false") = 0'])
+    def test_numeric_guard_never_executes_or_claims_to_prove_symbolic_math(text):
+>       from app.services.arithmetic import numeric_equality_issue
+E       ModuleNotFoundError: No module named 'app.services.arithmetic'
+
+backend/tests/test_independent_guards.py:48: ModuleNotFoundError
+_ test_numeric_guard_never_executes_or_claims_to_prove_symbolic_math[__import__("os").system("false") = 0] _
+
+text = '__import__("os").system("false") = 0'
+
+    @pytest.mark.parametrize('text', ['F = m * a', 'x + 2 = 5', '2 ** 1000000000 = 1',
+                                     '__import__("os").system("false") = 0'])
+    def test_numeric_guard_never_executes_or_claims_to_prove_symbolic_math(text):
+>       from app.services.arithmetic import numeric_equality_issue
+E       ModuleNotFoundError: No module named 'app.services.arithmetic'
+
+backend/tests/test_independent_guards.py:48: ModuleNotFoundError
+_ test_unsupported_numeric_syntax_requires_review_without_expensive_evaluation _
+
+    def test_unsupported_numeric_syntax_requires_review_without_expensive_evaluation():
+>       from app.services.arithmetic import numeric_equality_issue
+E       ModuleNotFoundError: No module named 'app.services.arithmetic'
+
+backend/tests/test_independent_guards.py:56: ModuleNotFoundError
+_______________ test_redis_default_publication_is_loopback_only ________________
+
+    def test_redis_default_publication_is_loopback_only():
+        from pathlib import Path
+        compose = (Path(__file__).resolve().parents[2] / 'docker-compose.yml').read_text()
+>       assert '"127.0.0.1:${REDIS_PORT:-6379}:6379"' in compose
+E       assert '"127.0.0.1:${REDIS_PORT:-6379}:6379"' in 'services:\n  frontend:\n    build:\n      context: ./frontend\n      args:\n        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_...t: ["CMD", "redis-cli", "ping"]\n      interval: 5s\n      timeout: 3s\n      retries: 10\n\nvolumes:\n  redis_data:\n'
+
+backend/tests/test_independent_guards.py:64: AssertionError
+=========================== short test summary info ============================
+FAILED backend/tests/test_independent_guards.py::test_false_numeric_claim_blocked_even_with_cached_supported_verdict[2 + 2 = 5.]
+FAILED backend/tests/test_independent_guards.py::test_false_numeric_claim_blocked_even_with_cached_supported_verdict[10 / 2 = 3]
+FAILED backend/tests/test_independent_guards.py::test_false_numeric_claim_blocked_even_with_cached_supported_verdict[(3 - 1) * 4 = 6]
+FAILED backend/tests/test_independent_guards.py::test_false_numeric_claim_blocked_even_with_cached_supported_verdict[0.1 + 0.2 = 0.4]
+FAILED backend/tests/test_independent_guards.py::test_false_numeric_claim_blocked_even_with_cached_supported_verdict[\u0968 + \u0968 = \u096b\u0964]
+FAILED backend/tests/test_independent_guards.py::test_false_numeric_claim_blocked_even_with_cached_supported_verdict[1 / 0 = 1]
+FAILED backend/tests/test_independent_guards.py::test_false_arithmetic_in_retrieved_source_still_cannot_pass
+FAILED backend/tests/test_independent_guards.py::test_duplicate_opposing_source_assessments_fail_closed
+FAILED backend/tests/test_independent_guards.py::test_numeric_guard_never_executes_or_claims_to_prove_symbolic_math[F = m * a]
+FAILED backend/tests/test_independent_guards.py::test_numeric_guard_never_executes_or_claims_to_prove_symbolic_math[x + 2 = 5]
+FAILED backend/tests/test_independent_guards.py::test_numeric_guard_never_executes_or_claims_to_prove_symbolic_math[2 ** 1000000000 = 1]
+FAILED backend/tests/test_independent_guards.py::test_numeric_guard_never_executes_or_claims_to_prove_symbolic_math[__import__("os").system("false") = 0]
+FAILED backend/tests/test_independent_guards.py::test_unsupported_numeric_syntax_requires_review_without_expensive_evaluation
+FAILED backend/tests/test_independent_guards.py::test_redis_default_publication_is_loopback_only
+14 failed, 7 passed in 0.50s

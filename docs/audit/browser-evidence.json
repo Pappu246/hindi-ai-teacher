@@ -1,0 +1,53 @@
+{
+  "fixture_only": true,
+  "observations": [
+    {
+      "check": "Submission and no premature 100%",
+      "status": "PASS",
+      "boundary": "Synthetic cookie/auth and mocked job API"
+    },
+    {
+      "check": "Synthetic control video playback",
+      "status": "PASS",
+      "observed": {
+        "readyState": 4,
+        "paused": false,
+        "duration": 2.005,
+        "crossOrigin": null
+      },
+      "boundary": "Real browser and actual 2s control MP4, no Sarvam voice or generated lesson"
+    },
+    {
+      "check": "R09 cross-origin Hindi WebVTT",
+      "status": "FAIL",
+      "observed": {
+        "readyState": 3,
+        "src": "http://127.0.0.1:8000/audit/captions.vtt"
+      },
+      "boundary": "Unmodified player has no crossOrigin attribute; cross-origin VTT fixture provides Access-Control-Allow-Origin: *. Burned-in captions are a separate feature."
+    },
+    {
+      "check": "Three questions, citation href, notes and PDF signature",
+      "status": "PASS",
+      "boundary": "Mocked delivery endpoints and local synthetic PDF; real signed URLs/source access NOT TESTED"
+    },
+    {
+      "check": "390px responsive width",
+      "status": "PASS",
+      "observed": {
+        "horizontal_overflow": false
+      }
+    },
+    {
+      "check": "Cancel/resume UI",
+      "status": "PASS",
+      "boundary": "Mocked owner API actions only; actual worker cancellation/restart NOT TESTED"
+    },
+    {
+      "check": "Failure display and job permalink",
+      "status": "PASS",
+      "boundary": "Mocked status; no real provider failure"
+    }
+  ],
+  "page_errors": []
+}

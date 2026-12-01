@@ -1,0 +1,11 @@
+{
+  "fixture_only": true,
+  "source": "AUDIT FIXTURE ONLY — NOT A GENERATED LESSON\n\nहिंदी और English तकनीकी शब्दों का PDF परीक्षण।\n\nप्रकाश संश्लेषण और database normalization का उदाहरण।",
+  "extracted": "AUDIT FIXTURE ONLY — NOT A GENERATED LESSON\nहि\u0003ंदी और English तकनीकी शब्दों का PDF परीक्षण।\nप्रकाश संश्लेषण और database normalization का उदाहरण।\n",
+  "ordered_printable_text_matches": true,
+  "fpdf2": "2.9.0",
+  "uharfbuzz": "0.57.0",
+  "sha256": "8e560d092a77e7d3d1316e4ba35168e029e1d8a0fd1c1fac6563be0d741b15ea",
+  "visual_review": "PASS: inspected raster; initial Hindi words and mixed-script word spacing preserved. This is only a short synthetic PDF, not lesson content.",
+  "normalization": "Only control characters removed; whitespace collapsed. No printable characters discarded."
+}

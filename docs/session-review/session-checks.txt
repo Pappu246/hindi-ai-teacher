@@ -1,0 +1,296 @@
+===== session-backend-initial.txt =====
+........................................................................ [ 47%]
+........................................................................ [ 95%]
+.......                                                                  [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.11/site-packages/fastapi/testclient.py:1
+  /home/user/hindi-ai-teacher/.venv/lib/python3.11/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+151 passed, 1 warning in 5.11s
+
+===== independent-before.txt =====
+FFFFFF.......FFFFFFFF                                                    [100%]
+=================================== FAILURES ===================================
+_ test_false_numeric_claim_blocked_even_with_cached_supported_verdict[2 + 2 = 5.] _
+
+equation = '2 + 2 = 5.'
+
+    @pytest.mark.parametrize('equation', ['2 + 2 = 5.', '10 / 2 = 3', '(3 - 1) * 4 = 6',
+                                         '0.1 + 0.2 = 0.4', '२ + २ = ५।', '1 / 0 = 1'])
+    def test_false_numeric_claim_blocked_even_with_cached_supported_verdict(equation):
+        script = {'scenes': [{'scene_number': 1, 'narration': equation}]}
+>       with pytest.raises(NeedsReview, match='arithmetic'):
+E       Failed: DID NOT RAISE <class 'app.services.pipeline.NeedsReview'>
+
+backend/tests/test_independent_guards.py:13: Failed
+_ test_false_numeric_claim_blocked_even_with_cached_supported_verdict[10 / 2 = 3] _
+
+equation = '10 / 2 = 3'
+
+    @pytest.mark.parametrize('equation', ['2 + 2 = 5.', '10 / 2 = 3', '(3 - 1) * 4 = 6',
+                                         '0.1 + 0.2 = 0.4', '२ + २ = ५।', '1 / 0 = 1'])
+    def test_false_numeric_claim_blocked_even_with_cached_supported_verdict(equation):
+        script = {'scenes': [{'scene_number': 1, 'narration': equation}]}
+>       with pytest.raises(NeedsReview, match='arithmetic'):
+E       Failed: DID NOT RAISE <class 'app.services.pipeline.NeedsReview'>
+
+backend/tests/test_independent_guards.py:13: Failed
+_ test_false_numeric_claim_blocked_even_with_cached_supported_verdict[(3 - 1) * 4 = 6] _
+
+equation = '(3 - 1) * 4 = 6'
+
+    @pytest.mark.parametrize('equation', ['2 + 2 = 5.', '10 / 2 = 3', '(3 - 1) * 4 = 6',
+                                         '0.1 + 0.2 = 0.4', '२ + २ = ५।', '1 / 0 = 1'])
+    def test_false_numeric_claim_blocked_even_with_cached_supported_verdict(equation):
+        script = {'scenes': [{'scene_number': 1, 'narration': equation}]}
+>       with pytest.raises(NeedsReview, match='arithmetic'):
+E       Failed: DID NOT RAISE <class 'app.services.pipeline.NeedsReview'>
+
+backend/tests/test_independent_guards.py:13: Failed
+_ test_false_numeric_claim_blocked_even_with_cached_supported_verdict[0.1 + 0.2 = 0.4] _
+
+equation = '0.1 + 0.2 = 0.4'
+
+    @pytest.mark.parametrize('equation', ['2 + 2 = 5.', '10 / 2 = 3', '(3 - 1) * 4 = 6',
+                                         '0.1 + 0.2 = 0.4', '२ + २ = ५।', '1 / 0 = 1'])
+    def test_false_numeric_claim_blocked_even_with_cached_supported_verdict(equation):
+        script = {'scenes': [{'scene_number': 1, 'narration': equation}]}
+>       with pytest.raises(NeedsReview, match='arithmetic'):
+E       Failed: DID NOT RAISE <class 'app.services.pipeline.NeedsReview'>
+
+backend/tests/test_independent_guards.py:13: Failed
+_ test_false_numeric_claim_blocked_even_with_cached_supported_verdict[\u0968 + \u0968 = \u096b\u0964] _
+
+equation = '२ + २ = ५।'
+
+    @pytest.mark.parametrize('equation', ['2 + 2 = 5.', '10 / 2 = 3', '(3 - 1) * 4 = 6',
+                                         '0.1 + 0.2 = 0.4', '२ + २ = ५।', '1 / 0 = 1'])
+    def test_false_numeric_claim_blocked_even_with_cached_supported_verdict(equation):
+        script = {'scenes': [{'scene_number': 1, 'narration': equation}]}
+>       with pytest.raises(NeedsReview, match='arithmetic'):
+E       Failed: DID NOT RAISE <class 'app.services.pipeline.NeedsReview'>
+
+backend/tests/test_independent_guards.py:13: Failed
+_ test_false_numeric_claim_blocked_even_with_cached_supported_verdict[1 / 0 = 1] _
+
+equation = '1 / 0 = 1'
+
+    @pytest.mark.parametrize('equation', ['2 + 2 = 5.', '10 / 2 = 3', '(3 - 1) * 4 = 6',
+                                         '0.1 + 0.2 = 0.4', '२ + २ = ५।', '1 / 0 = 1'])
+    def test_false_numeric_claim_blocked_even_with_cached_supported_verdict(equation):
+        script = {'scenes': [{'scene_number': 1, 'narration': equation}]}
+>       with pytest.raises(NeedsReview, match='arithmetic'):
+E       Failed: DID NOT RAISE <class 'app.services.pipeline.NeedsReview'>
+
+backend/tests/test_independent_guards.py:13: Failed
+_________ test_false_arithmetic_in_retrieved_source_still_cannot_pass __________
+
+    def test_false_arithmetic_in_retrieved_source_still_cannot_pass():
+>       assert fact_result('2 + 2 = 5.') .status != 'passed'
+E       AssertionError: assert 'passed' != 'passed'
+E        +  where 'passed' = FactCheckResult(status='passed', original_claim_count=1, supported_claim_count=1, unsupported_claim_count=0, needs_mor...rc']}], 'citations': [{'source_id': 'src', 'title': 'Fixture', 'url': 'https://example.edu', 'publisher': 'Fixture'}]}).status
+E        +    where FactCheckResult(status='passed', original_claim_count=1, supported_claim_count=1, unsupported_claim_count=0, needs_mor...rc']}], 'citations': [{'source_id': 'src', 'title': 'Fixture', 'url': 'https://example.edu', 'publisher': 'Fixture'}]}) = fact_result('2 + 2 = 5.')
+
+backend/tests/test_independent_guards.py:33: AssertionError
+____________ test_duplicate_opposing_source_assessments_fail_closed ____________
+
+    def test_duplicate_opposing_source_assessments_fail_closed():
+        text = 'Ice melts when heated.'
+        assessments = [CitationAssessment(source_id='src', supports_claim=value, evidence_excerpt=text)
+                       for value in [True, False]]
+        result = fact_result(text, assessments)
+>       assert result.status != 'passed'
+E       AssertionError: assert 'passed' != 'passed'
+E        +  where 'passed' = FactCheckResult(status='passed', original_claim_count=1, supported_claim_count=1, unsupported_claim_count=0, needs_mor...rc']}], 'citations': [{'source_id': 'src', 'title': 'Fixture', 'url': 'https://example.edu', 'publisher': 'Fixture'}]}).status
+
+backend/tests/test_independent_guards.py:41: AssertionError
+_ test_numeric_guard_never_executes_or_claims_to_prove_symbolic_math[F = m * a] _
+
+text = 'F = m * a'
+
+    @pytest.mark.parametrize('text', ['F = m * a', 'x + 2 = 5', '2 ** 1000000000 = 1',
+                                     '__import__("os").system("false") = 0'])
+    def test_numeric_guard_never_executes_or_claims_to_prove_symbolic_math(text):
+>       from app.services.arithmetic import numeric_equality_issue
+E       ModuleNotFoundError: No module named 'app.services.arithmetic'
+
+backend/tests/test_independent_guards.py:48: ModuleNotFoundError
+_ test_numeric_guard_never_executes_or_claims_to_prove_symbolic_math[x + 2 = 5] _
+
+text = 'x + 2 = 5'
+
+    @pytest.mark.parametrize('text', ['F = m * a', 'x + 2 = 5', '2 ** 1000000000 = 1',
+                                     '__import__("os").system("false") = 0'])
+    def test_numeric_guard_never_executes_or_claims_to_prove_symbolic_math(text):
+>       from app.services.arithmetic import numeric_equality_issue
+E       ModuleNotFoundError: No module named 'app.services.arithmetic'
+
+backend/tests/test_independent_guards.py:48: ModuleNotFoundError
+_ test_numeric_guard_never_executes_or_claims_to_prove_symbolic_math[2 ** 1000000000 = 1] _
+
+text = '2 ** 1000000000 = 1'
+
+    @pytest.mark.parametrize('text', ['F = m * a', 'x + 2 = 5', '2 ** 1000000000 = 1',
+                                     '__import__("os").system("false") = 0'])
+    def test_numeric_guard_never_executes_or_claims_to_prove_symbolic_math(text):
+>       from app.services.arithmetic import numeric_equality_issue
+E       ModuleNotFoundError: No module named 'app.services.arithmetic'
+
+backend/tests/test_independent_guards.py:48: ModuleNotFoundError
+_ test_numeric_guard_never_executes_or_claims_to_prove_symbolic_math[__import__("os").system("false") = 0] _
+
+text = '__import__("os").system("false") = 0'
+
+    @pytest.mark.parametrize('text', ['F = m * a', 'x + 2 = 5', '2 ** 1000000000 = 1',
+                                     '__import__("os").system("false") = 0'])
+    def test_numeric_guard_never_executes_or_claims_to_prove_symbolic_math(text):
+>       from app.services.arithmetic import numeric_equality_issue
+E       ModuleNotFoundError: No module named 'app.services.arithmetic'
+
+backend/tests/test_independent_guards.py:48: ModuleNotFoundError
+_ test_unsupported_numeric_syntax_requires_review_without_expensive_evaluation _
+
+    def test_unsupported_numeric_syntax_requires_review_without_expensive_evaluation():
+>       from app.services.arithmetic import numeric_equality_issue
+E       ModuleNotFoundError: No module named 'app.services.arithmetic'
+
+backend/tests/test_independent_guards.py:56: ModuleNotFoundError
+_______________ test_redis_default_publication_is_loopback_only ________________
+
+    def test_redis_default_publication_is_loopback_only():
+        from pathlib import Path
+        compose = (Path(__file__).resolve().parents[2] / 'docker-compose.yml').read_text()
+>       assert '"127.0.0.1:${REDIS_PORT:-6379}:6379"' in compose
+E       assert '"127.0.0.1:${REDIS_PORT:-6379}:6379"' in 'services:\n  frontend:\n    build:\n      context: ./frontend\n      args:\n        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_...t: ["CMD", "redis-cli", "ping"]\n      interval: 5s\n      timeout: 3s\n      retries: 10\n\nvolumes:\n  redis_data:\n'
+
+backend/tests/test_independent_guards.py:64: AssertionError
+=========================== short test summary info ============================
+FAILED backend/tests/test_independent_guards.py::test_false_numeric_claim_blocked_even_with_cached_supported_verdict[2 + 2 = 5.]
+FAILED backend/tests/test_independent_guards.py::test_false_numeric_claim_blocked_even_with_cached_supported_verdict[10 / 2 = 3]
+FAILED backend/tests/test_independent_guards.py::test_false_numeric_claim_blocked_even_with_cached_supported_verdict[(3 - 1) * 4 = 6]
+FAILED backend/tests/test_independent_guards.py::test_false_numeric_claim_blocked_even_with_cached_supported_verdict[0.1 + 0.2 = 0.4]
+FAILED backend/tests/test_independent_guards.py::test_false_numeric_claim_blocked_even_with_cached_supported_verdict[\u0968 + \u0968 = \u096b\u0964]
+FAILED backend/tests/test_independent_guards.py::test_false_numeric_claim_blocked_even_with_cached_supported_verdict[1 / 0 = 1]
+FAILED backend/tests/test_independent_guards.py::test_false_arithmetic_in_retrieved_source_still_cannot_pass
+FAILED backend/tests/test_independent_guards.py::test_duplicate_opposing_source_assessments_fail_closed
+FAILED backend/tests/test_independent_guards.py::test_numeric_guard_never_executes_or_claims_to_prove_symbolic_math[F = m * a]
+FAILED backend/tests/test_independent_guards.py::test_numeric_guard_never_executes_or_claims_to_prove_symbolic_math[x + 2 = 5]
+FAILED backend/tests/test_independent_guards.py::test_numeric_guard_never_executes_or_claims_to_prove_symbolic_math[2 ** 1000000000 = 1]
+FAILED backend/tests/test_independent_guards.py::test_numeric_guard_never_executes_or_claims_to_prove_symbolic_math[__import__("os").system("false") = 0]
+FAILED backend/tests/test_independent_guards.py::test_unsupported_numeric_syntax_requires_review_without_expensive_evaluation
+FAILED backend/tests/test_independent_guards.py::test_redis_default_publication_is_loopback_only
+14 failed, 7 passed in 0.50s
+
+===== session-backend-clean.txt =====
+/home/user/hindi-ai-teacher/.cache/verified-venv/lib/python3.11/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [ 37%]
+........................................................................ [ 74%]
+.................................................                        [100%]
+=============================== warnings summary ===============================
+.cache/verified-venv/lib/python3.11/site-packages/fastapi/testclient.py:1
+  /home/user/hindi-ai-teacher/.cache/verified-venv/lib/python3.11/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+193 passed, 1 warning in 2.52s
+
+===== session-frontend.txt =====
+npm warn deprecated eslint@9.39.5: This version is no longer supported. Please see https://eslint.org/version-support for other options.
+
+added 379 packages, and audited 386 packages in 11s
+
+152 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+
+> hindi-ai-teacher-frontend@0.1.0 lint
+> eslint .
+
+
+> hindi-ai-teacher-frontend@0.1.0 build
+> next build
+
+▲ Next.js 16.4.6 (Turbopack)
+✓ Running next.config.ts took 30ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 170ms
+  Running TypeScript ...
+  Finished TypeScript in 2.1s ...
+  Collecting page data using 1 worker ...
+  Generating static pages using 1 worker (0/3) ...
+✓ Generating static pages using 1 worker (3/3) in 195ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+└ ○ /_not-found
+
+
+○  (Static)  prerendered as static content
+
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {},
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "dependencies": {
+      "prod": 27,
+      "dev": 385,
+      "optional": 88,
+      "peer": 0,
+      "peerOptional": 0,
+      "total": 449
+    }
+  }
+}
+
+===== session-content.txt =====
+R02-semantic-depth FAIL
+R03-original-scope-omission FAIL
+R04-repeated-explanation PASS
+R05-incorrect-definition FAIL
+R06-incorrect-formula PASS
+C01-invalid-citation PASS
+C02-fabricated-excerpt PASS
+C03-unsupported-claim PASS
+C04-source-attribution PASS
+R07-nonfactual-span-overblocking PASS
+C05-missing-planned-subtopic PASS
+C06-explicit-partial PASS
+C07-task-registration PASS
+
+===== session-render.txt =====
+{
+  "status": "PASS",
+  "actual_renderer_scene_calls": [
+    1,
+    2,
+    1,
+    1
+  ],
+  "duration_seconds": 4.053,
+  "storage_requests": 41,
+  "checks": [
+    "valid delivery reused",
+    "missing final reassembled without rerendering",
+    "invalid VTT regenerated without rerendering",
+    "only missing scene rerendered",
+    "only corrupt scene rerendered",
+    "403 propagated without rerender"
+  ],
+  "boundary": "Actual production Remotion/FFmpeg and Pipeline.cached; in-memory object transport and store, synthetic tone/slides, no real lesson or worker restart."
+}

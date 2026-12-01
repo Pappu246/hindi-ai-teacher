@@ -1,0 +1,16 @@
+[
+  {
+    "id": "R11-real-httpx-cause-chain-retry",
+    "status": "PASS",
+    "observed": {
+      "real_exception_chain": [
+        "httpx.ReadTimeout",
+        "httpcore.ReadTimeout"
+      ],
+      "worker_events": [
+        "retried"
+      ]
+    },
+    "boundary": "Real loopback HTTPX timeout with HTTPCore cause; actual Celery task method chooses retry. Pipeline execute and DB failure persistence are mocked; no live provider/Redis worker."
+  }
+]

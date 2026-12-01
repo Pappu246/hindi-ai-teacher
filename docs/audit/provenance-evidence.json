@@ -1,0 +1,174 @@
+{
+  "audit_date_utc": "2026-12-01",
+  "local_head": "766e6f2f842bb8db3d93d929cc243b9e705b4010",
+  "pr_head": "3d1cb92d7eec5156a28faf53d56637aca841e0da",
+  "initial_working_snapshot_matches_pr_files": 96,
+  "prs": [
+    {
+      "number": 1,
+      "baseRefName": "main",
+      "headRefName": "feature/project-setup",
+      "headRefOid": "dafc6c2eeb3973fe16355d962910811e3d4957fe",
+      "state": "OPEN",
+      "isDraft": false,
+      "url": "https://github.com/Pappu246/hindi-ai-teacher/pull/1"
+    },
+    {
+      "number": 2,
+      "baseRefName": "feature/project-setup",
+      "headRefName": "feature/frontend-ui",
+      "headRefOid": "efd4f0aafb324d064df2350170e14aef600f5921",
+      "state": "OPEN",
+      "isDraft": false,
+      "url": "https://github.com/Pappu246/hindi-ai-teacher/pull/2"
+    },
+    {
+      "number": 3,
+      "baseRefName": "feature/frontend-ui",
+      "headRefName": "feature/backend-setup",
+      "headRefOid": "a8d851c7a3ca3213ccec4076951d1d968de4e122",
+      "state": "OPEN",
+      "isDraft": false,
+      "url": "https://github.com/Pappu246/hindi-ai-teacher/pull/3"
+    },
+    {
+      "number": 4,
+      "baseRefName": "feature/backend-setup",
+      "headRefName": "feature/research-layer",
+      "headRefOid": "5280e58ef566db0b646815a03867006e2b16ac8e",
+      "state": "OPEN",
+      "isDraft": false,
+      "url": "https://github.com/Pappu246/hindi-ai-teacher/pull/4"
+    },
+    {
+      "number": 5,
+      "baseRefName": "feature/research-layer",
+      "headRefName": "feature/content-generation",
+      "headRefOid": "813490f1ac36311723d573db5956c3b3c1561cf8",
+      "state": "OPEN",
+      "isDraft": false,
+      "url": "https://github.com/Pappu246/hindi-ai-teacher/pull/5"
+    },
+    {
+      "number": 6,
+      "baseRefName": "feature/content-generation",
+      "headRefName": "feature/fact-checking",
+      "headRefOid": "e16c27c8572c1657c49d9cc83534aef97170a9ab",
+      "state": "OPEN",
+      "isDraft": false,
+      "url": "https://github.com/Pappu246/hindi-ai-teacher/pull/6"
+    },
+    {
+      "number": 7,
+      "baseRefName": "feature/fact-checking",
+      "headRefName": "feature/hindi-tts",
+      "headRefOid": "afa9f65409e9007cdaffc417fd214e11b9e3bc79",
+      "state": "OPEN",
+      "isDraft": false,
+      "url": "https://github.com/Pappu246/hindi-ai-teacher/pull/7"
+    },
+    {
+      "number": 8,
+      "baseRefName": "feature/hindi-tts",
+      "headRefName": "feature/video-assembly",
+      "headRefOid": "4b7dad954a8d3605fdd7f2c7bd590812cf3d86c1",
+      "state": "OPEN",
+      "isDraft": false,
+      "url": "https://github.com/Pappu246/hindi-ai-teacher/pull/8"
+    },
+    {
+      "number": 9,
+      "baseRefName": "feature/video-assembly",
+      "headRefName": "feature/e2e-testing",
+      "headRefOid": "a03efe86aadceb0b076372684ee5863714e21037",
+      "state": "OPEN",
+      "isDraft": false,
+      "url": "https://github.com/Pappu246/hindi-ai-teacher/pull/9"
+    },
+    {
+      "number": 10,
+      "baseRefName": "feature/e2e-testing",
+      "headRefName": "arena/c4d7f561-hindi-ai-teacher",
+      "headRefOid": "3d1cb92d7eec5156a28faf53d56637aca841e0da",
+      "state": "OPEN",
+      "isDraft": true,
+      "url": "https://github.com/Pappu246/hindi-ai-teacher/pull/10"
+    }
+  ],
+  "application_changes": [],
+  "new_ci_rerun": {
+    "status": "BLOCKED",
+    "command": "gh run rerun 46664831370",
+    "exit_code": 1,
+    "message": "run 46664831370 cannot be rerun; its workflow file may be broken",
+    "root_cause": "NOT TESTED"
+  },
+  "existing_ci": {
+    "baseRefName": "feature/e2e-testing",
+    "headRefName": "arena/c4d7f561-hindi-ai-teacher",
+    "headRefOid": "3d1cb92d7eec5156a28faf53d56637aca841e0da",
+    "isDraft": true,
+    "state": "OPEN",
+    "statusCheckRollup": [
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-01T14:13:36Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/Pappu246/hindi-ai-teacher/actions/runs/46664831370/job/142703801476",
+        "name": "backend-contracts",
+        "startedAt": "2026-12-01T14:13:03Z",
+        "status": "COMPLETED",
+        "workflowName": "E2E Acceptance Contracts"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-01T14:13:42Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/Pappu246/hindi-ai-teacher/actions/runs/46664831370/job/142703800872",
+        "name": "frontend-and-renderer",
+        "startedAt": "2026-12-01T14:13:02Z",
+        "status": "COMPLETED",
+        "workflowName": "E2E Acceptance Contracts"
+      }
+    ]
+  },
+  "python_packages": {
+    "fastapi": "0.165.0",
+    "httpx": "0.29.0",
+    "httpcore": "1.0.9",
+    "celery": "5.7.0",
+    "asyncpg": "0.32.0",
+    "pydantic": "2.14.4",
+    "fpdf2": "2.9.0",
+    "uharfbuzz": "0.57.0"
+  },
+  "audit_node_tools": {
+    "@sparticuz/chromium": "158.0.0",
+    "playwright-core": "1.65.1",
+    "@ffmpeg-installer/linux-x64": "4.1.0",
+    "@ffprobe-installer/linux-x64": "5.2.0"
+  },
+  "fonts_sha256": {
+    "NotoSansDevanagari-Regular.ttf": "385e78e6359a9d88a0f243d53b1209d7548361ba2194e2b9ec779bcaa7e8949d",
+    "NotoSans-Regular.ttf": "b85c38ecea8a7cfb39c24e395a4007474fa5a4fc864f6ee33309eb4948d232d5"
+  },
+  "control_artifacts": {
+    "control-render.mp4": {
+      "bytes": 379604,
+      "sha256": "7954b1b003affa686ea57bd9ae98e46095a84e5d8fe43d678f22626a2e796878",
+      "synthetic_fixture_only": true
+    },
+    "control-frame.png": {
+      "bytes": 349588,
+      "sha256": "1de628679fb66622f8e8db02592fd761276393d698d755c71436d244ea8ddb27",
+      "synthetic_fixture_only": true
+    },
+    "notes.pdf": {
+      "bytes": 26176,
+      "sha256": "e1eecb2bff2ed8ca9d3e23c6933709f476755cc68b6088e4464d0cea5b915568",
+      "synthetic_fixture_only": true
+    }
+  },
+  "final_pr_tracked_files_compared": 96,
+  "final_application_differences": []
+}

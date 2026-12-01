@@ -1,0 +1,39 @@
+hindi-ai-teacher-video-renderer@0.1.0 /home/user/hindi-ai-teacher/backend/video_renderer
++-- @remotion/bundler@4.0.548
+| +-- @remotion/studio-shared@4.0.548
+| | `-- remotion@4.0.548 deduped
+| +-- @remotion/studio@4.0.548
+| | +-- @remotion/codemods@4.0.548
+| | | `-- remotion@4.0.548 deduped
+| | +-- @remotion/effects@4.0.548
+| | | `-- remotion@4.0.548 deduped
+| | +-- @remotion/elevenlabs@4.0.548
+| | | `-- zod@4.6.7 deduped
+| | +-- @remotion/media-utils@4.0.548
+| | | `-- remotion@4.0.548 deduped
+| | +-- @remotion/media@4.0.548
+| | | +-- remotion@4.0.548 deduped
+| | | `-- zod@4.6.7 deduped
+| | +-- @remotion/openai-whisper@4.0.548
+| | | `-- zod@4.6.7 deduped
+| | +-- @remotion/paths@4.0.548
+| | | `-- remotion@4.0.548 deduped
+| | +-- @remotion/player@4.0.548
+| | | `-- remotion@4.0.548 deduped
+| | +-- @remotion/renderer@4.0.548 deduped
+| | +-- @remotion/sdk@4.0.548
+| | | `-- remotion@4.0.548 deduped
+| | +-- @remotion/studio-protocol@4.0.548
+| | | `-- zod@4.6.7 deduped
+| | +-- @remotion/web-renderer@4.0.548
+| | | `-- remotion@4.0.548 deduped
+| | +-- @remotion/zod-types@4.0.548
+| | | `-- remotion@4.0.548 deduped
+| | +-- remotion@4.0.548 deduped
+| | `-- zod@4.6.7
+| +-- @remotion/timeline-utils@4.0.548
+| | `-- remotion@4.0.548 deduped
+| `-- remotion@4.0.548 deduped
++-- @remotion/renderer@4.0.548
+| `-- remotion@4.0.548 deduped
+`-- remotion@4.0.548

@@ -1,0 +1,14 @@
+{
+  ".cache/audit/short-render.mp4": {
+    "bytes": 379604,
+    "sha256": "e3d3514ede422c4e379fe3f6a43c5e543132d0a1580d842c2fa90290ea58b281"
+  },
+  ".cache/fixes/resume-final.mp4": {
+    "bytes": 579505,
+    "sha256": "71b7611ee2a9b95701c3a8d8069340b6895e8e0b33a54516f3bac8b751520dbe"
+  },
+  ".cache/fixes/mixed-hindi-after.pdf": {
+    "bytes": 18659,
+    "sha256": "8e560d092a77e7d3d1316e4ba35168e029e1d8a0fd1c1fac6563be0d741b15ea"
+  }
+}

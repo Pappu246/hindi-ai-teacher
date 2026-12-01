@@ -1,0 +1,737 @@
+FFFFFFFFFFFFFFF...FFFFFFFFFFF.FF........                                 [100%]
+=================================== FAILURES ===================================
+_____ test_httpx_exception_chain_retains_transient_classification[error0] ______
+
+error = ReadTimeout('timeout')
+
+    @pytest.mark.parametrize('error', [httpcore.ReadTimeout('timeout'), httpcore.ConnectError('disconnect')])
+    def test_httpx_exception_chain_retains_transient_classification(error):
+        try:
+            try:
+                raise error
+            except Exception as cause:
+                raise httpx.ReadTimeout('mapped timeout') from cause
+        except httpx.ReadTimeout as mapped:
+            wrapped = RuntimeError('provider wrapper')
+            wrapped.__cause__ = mapped
+>       assert tasks.is_transient_error(wrapped)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'app.tasks.pipeline' has no attribute 'is_transient_error'
+
+.cache/fixes/baseline/backend/tests/test_audit_fixes.py:23: AttributeError
+_____ test_httpx_exception_chain_retains_transient_classification[error1] ______
+
+error = ConnectError('disconnect')
+
+    @pytest.mark.parametrize('error', [httpcore.ReadTimeout('timeout'), httpcore.ConnectError('disconnect')])
+    def test_httpx_exception_chain_retains_transient_classification(error):
+        try:
+            try:
+                raise error
+            except Exception as cause:
+                raise httpx.ReadTimeout('mapped timeout') from cause
+        except httpx.ReadTimeout as mapped:
+            wrapped = RuntimeError('provider wrapper')
+            wrapped.__cause__ = mapped
+>       assert tasks.is_transient_error(wrapped)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'app.tasks.pipeline' has no attribute 'is_transient_error'
+
+.cache/fixes/baseline/backend/tests/test_audit_fixes.py:23: AttributeError
+_____________ test_status_errors_are_not_all_retriable[400-False] ______________
+
+status = 400, expected = False
+
+    @pytest.mark.parametrize('status, expected', [(400, False), (401, False), (403, False), (404, False),
+                                                (408, True), (429, True), (500, True), (503, True)])
+    def test_status_errors_are_not_all_retriable(status, expected):
+        response = httpx.Response(status, request=httpx.Request('GET', 'https://example.test'))
+        error = httpx.HTTPStatusError('provider error', request=response.request, response=response)
+        # A permanent HTTP response is authoritative even with earlier timeout context.
+        error.__context__ = httpx.ReadTimeout('earlier request')
+>       assert tasks.is_transient_error(error) is expected
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'app.tasks.pipeline' has no attribute 'is_transient_error'
+
+.cache/fixes/baseline/backend/tests/test_audit_fixes.py:33: AttributeError
+_____________ test_status_errors_are_not_all_retriable[401-False] ______________
+
+status = 401, expected = False
+
+    @pytest.mark.parametrize('status, expected', [(400, False), (401, False), (403, False), (404, False),
+                                                (408, True), (429, True), (500, True), (503, True)])
+    def test_status_errors_are_not_all_retriable(status, expected):
+        response = httpx.Response(status, request=httpx.Request('GET', 'https://example.test'))
+        error = httpx.HTTPStatusError('provider error', request=response.request, response=response)
+        # A permanent HTTP response is authoritative even with earlier timeout context.
+        error.__context__ = httpx.ReadTimeout('earlier request')
+>       assert tasks.is_transient_error(error) is expected
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'app.tasks.pipeline' has no attribute 'is_transient_error'
+
+.cache/fixes/baseline/backend/tests/test_audit_fixes.py:33: AttributeError
+_____________ test_status_errors_are_not_all_retriable[403-False] ______________
+
+status = 403, expected = False
+
+    @pytest.mark.parametrize('status, expected', [(400, False), (401, False), (403, False), (404, False),
+                                                (408, True), (429, True), (500, True), (503, True)])
+    def test_status_errors_are_not_all_retriable(status, expected):
+        response = httpx.Response(status, request=httpx.Request('GET', 'https://example.test'))
+        error = httpx.HTTPStatusError('provider error', request=response.request, response=response)
+        # A permanent HTTP response is authoritative even with earlier timeout context.
+        error.__context__ = httpx.ReadTimeout('earlier request')
+>       assert tasks.is_transient_error(error) is expected
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'app.tasks.pipeline' has no attribute 'is_transient_error'
+
+.cache/fixes/baseline/backend/tests/test_audit_fixes.py:33: AttributeError
+_____________ test_status_errors_are_not_all_retriable[404-False] ______________
+
+status = 404, expected = False
+
+    @pytest.mark.parametrize('status, expected', [(400, False), (401, False), (403, False), (404, False),
+                                                (408, True), (429, True), (500, True), (503, True)])
+    def test_status_errors_are_not_all_retriable(status, expected):
+        response = httpx.Response(status, request=httpx.Request('GET', 'https://example.test'))
+        error = httpx.HTTPStatusError('provider error', request=response.request, response=response)
+        # A permanent HTTP response is authoritative even with earlier timeout context.
+        error.__context__ = httpx.ReadTimeout('earlier request')
+>       assert tasks.is_transient_error(error) is expected
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'app.tasks.pipeline' has no attribute 'is_transient_error'
+
+.cache/fixes/baseline/backend/tests/test_audit_fixes.py:33: AttributeError
+______________ test_status_errors_are_not_all_retriable[408-True] ______________
+
+status = 408, expected = True
+
+    @pytest.mark.parametrize('status, expected', [(400, False), (401, False), (403, False), (404, False),
+                                                (408, True), (429, True), (500, True), (503, True)])
+    def test_status_errors_are_not_all_retriable(status, expected):
+        response = httpx.Response(status, request=httpx.Request('GET', 'https://example.test'))
+        error = httpx.HTTPStatusError('provider error', request=response.request, response=response)
+        # A permanent HTTP response is authoritative even with earlier timeout context.
+        error.__context__ = httpx.ReadTimeout('earlier request')
+>       assert tasks.is_transient_error(error) is expected
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'app.tasks.pipeline' has no attribute 'is_transient_error'
+
+.cache/fixes/baseline/backend/tests/test_audit_fixes.py:33: AttributeError
+______________ test_status_errors_are_not_all_retriable[429-True] ______________
+
+status = 429, expected = True
+
+    @pytest.mark.parametrize('status, expected', [(400, False), (401, False), (403, False), (404, False),
+                                                (408, True), (429, True), (500, True), (503, True)])
+    def test_status_errors_are_not_all_retriable(status, expected):
+        response = httpx.Response(status, request=httpx.Request('GET', 'https://example.test'))
+        error = httpx.HTTPStatusError('provider error', request=response.request, response=response)
+        # A permanent HTTP response is authoritative even with earlier timeout context.
+        error.__context__ = httpx.ReadTimeout('earlier request')
+>       assert tasks.is_transient_error(error) is expected
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'app.tasks.pipeline' has no attribute 'is_transient_error'
+
+.cache/fixes/baseline/backend/tests/test_audit_fixes.py:33: AttributeError
+______________ test_status_errors_are_not_all_retriable[500-True] ______________
+
+status = 500, expected = True
+
+    @pytest.mark.parametrize('status, expected', [(400, False), (401, False), (403, False), (404, False),
+                                                (408, True), (429, True), (500, True), (503, True)])
+    def test_status_errors_are_not_all_retriable(status, expected):
+        response = httpx.Response(status, request=httpx.Request('GET', 'https://example.test'))
+        error = httpx.HTTPStatusError('provider error', request=response.request, response=response)
+        # A permanent HTTP response is authoritative even with earlier timeout context.
+        error.__context__ = httpx.ReadTimeout('earlier request')
+>       assert tasks.is_transient_error(error) is expected
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'app.tasks.pipeline' has no attribute 'is_transient_error'
+
+.cache/fixes/baseline/backend/tests/test_audit_fixes.py:33: AttributeError
+______________ test_status_errors_are_not_all_retriable[503-True] ______________
+
+status = 503, expected = True
+
+    @pytest.mark.parametrize('status, expected', [(400, False), (401, False), (403, False), (404, False),
+                                                (408, True), (429, True), (500, True), (503, True)])
+    def test_status_errors_are_not_all_retriable(status, expected):
+        response = httpx.Response(status, request=httpx.Request('GET', 'https://example.test'))
+        error = httpx.HTTPStatusError('provider error', request=response.request, response=response)
+        # A permanent HTTP response is authoritative even with earlier timeout context.
+        error.__context__ = httpx.ReadTimeout('earlier request')
+>       assert tasks.is_transient_error(error) is expected
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'app.tasks.pipeline' has no attribute 'is_transient_error'
+
+.cache/fixes/baseline/backend/tests/test_audit_fixes.py:33: AttributeError
+____________________ test_retry_exception_cycle_terminates _____________________
+
+    def test_retry_exception_cycle_terminates():
+        error = ValueError('permanent configuration error')
+        error.__cause__ = error
+>       assert not tasks.is_transient_error(error)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'app.tasks.pipeline' has no attribute 'is_transient_error'
+
+.cache/fixes/baseline/backend/tests/test_audit_fixes.py:39: AttributeError
+_________ test_mixed_pdf_after_latin_heading_preserves_every_paragraph _________
+
+tmp_path = PosixPath('/tmp/pytest-of-user/pytest-14/test_mixed_pdf_after_latin_hea0')
+
+    def test_mixed_pdf_after_latin_heading_preserves_every_paragraph(tmp_path):
+        import pymupdf
+        font = os.getenv('PDF_DEVANAGARI_FONT', '/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf')
+        latin = os.getenv('PDF_LATIN_FONT', '/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf')
+        if not Path(font).is_file() or not Path(latin).is_file():
+            pytest.skip('Noto fonts must be installed for artifact regression')
+        paragraphs = ['AUDIT FIXTURE ONLY - NOT A GENERATED LESSON',
+                      'हिंदी और English तकनीकी शब्दों का PDF परीक्षण।',
+                      'प्रकाश संश्लेषण और database normalization का उदाहरण।'] * 30
+        path = tmp_path / 'mixed-hindi.pdf'
+        write_pdf('\n\n'.join(paragraphs), path, font_path=font, latin_font_path=latin)
+        with pymupdf.open(path) as doc:
+            extracted = ''.join(page.get_text() for page in doc)
+            # HarfBuzz cluster mapping may emit PDF extraction control characters;
+            # do not discard printable characters or accept a bag of keywords.
+            extracted = ''.join(c for c in extracted if ord(c) >= 32 or c.isspace())
+            normalize = lambda value: ' '.join(value.split())
+>           assert normalize(extracted) == normalize(' '.join(paragraphs))
+E           AssertionError: assert 'AUDIT FIXTUR...on का उदाहरण।' == 'AUDIT FIXTUR...on का उदाहरण।'
+E
+E             Skipping 34 identical leading characters in diff, use -v to show
+E             - ED LESSON हिंदी और English तकनीकी शब्दों का PDF परीक्षण। प्रकाश संश्लेषण और database normalization का उदाहरण। AUDIT FIXTURE ONLY - NOT A GENERATED LESSON हिंदी और English तकनीकी शब्दों का PDF परीक्षण। प्रकाश संश्लेषण और database normalization का उदाहरण। AUDIT FIXTURE ONLY - NOT A GENERATED LESSON हिंदी और English तकनीकी शब्दों का PDF परीक्षण। प्रकाश संश्लेषण और database normalization का उदाहरण। AUDIT FIXTURE ONLY - NOT A GENERATED LESSON हिंदी और English तकनीकी शब्दों का PDF परीक्षण। प्रकाश संश्लेषण और da...
+E
+E             ...Full output truncated (4 lines hidden), use '-vv' to show
+
+.cache/fixes/baseline/backend/tests/test_audit_fixes.py:59: AssertionError
+_ test_known_standalone_greeting_does_not_need_factual_citation[\u0928\u092e\u0938\u094d\u0924\u0947! ] _
+
+greeting = 'नमस्ते! '
+
+    @pytest.mark.parametrize('greeting', ['नमस्ते! ', 'नमस्कार। ', 'Hello! '])
+    def test_known_standalone_greeting_does_not_need_factual_citation(greeting):
+        from app.services.pipeline import require_verified_narration
+        from tests.test_dynamic_pipeline import verified
+        script = {'scenes': [{'scene_number': 1, 'narration': 'पौधे प्रकाश से भोजन बनाते हैं।'}]}
+        report = verified(script)
+        script['scenes'][0]['narration'] = greeting + script['scenes'][0]['narration']
+>       require_verified_narration(script, report)
+
+.cache/fixes/baseline/backend/tests/test_audit_fixes.py:74:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+script = {'scenes': [{'narration': 'नमस्ते! पौधे प्रकाश से भोजन बनाते हैं।', 'scene_number': 1}]}
+verification = {'citation_accuracy': True, 'claims': [{'citation_ids': ['src'], 'claim_id': 'c1', 'claim_text': 'पौधे प्रकाश से भोजन ... ...}], 'script': {'scenes': [{'narration': 'पौधे प्रकाश से भोजन बनाते हैं।', 'scene_number': 1}]}, 'status': 'passed'}
+
+    def require_verified_narration(script: dict, verification: dict) -> None:
+        """Do not let claim extraction omissions silently pass the delivery gate."""
+        if verification["status"] != "passed" or not verification["citation_accuracy"]:
+            raise NeedsReview("Unsupported content or invalid citations require targeted correction")
+        for scene in script["scenes"]:
+            text = scene["narration"]
+            covered = bytearray(len(text))
+            for claim in verification["claims"]:
+                if claim["scene_number"] != scene["scene_number"] or claim["status"] != "Supported" or not claim["citation_ids"]:
+                    continue
+                exact = claim["claim_text"]
+                if not exact:
+                    continue
+                for match in re.finditer(re.escape(exact), text):
+                    covered[match.start():match.end()] = b"\1" * (match.end() - match.start())
+            if any(char.isalnum() and not covered[i] for i, char in enumerate(text)):
+>               raise NeedsReview("Claim extraction left unverified narration; delivery blocked")
+E               app.services.pipeline.NeedsReview: Claim extraction left unverified narration; delivery blocked
+
+.cache/fixes/baseline/backend/app/services/pipeline.py:44: NeedsReview
+_ test_known_standalone_greeting_does_not_need_factual_citation[\u0928\u092e\u0938\u094d\u0915\u093e\u0930\u0964 ] _
+
+greeting = 'नमस्कार। '
+
+    @pytest.mark.parametrize('greeting', ['नमस्ते! ', 'नमस्कार। ', 'Hello! '])
+    def test_known_standalone_greeting_does_not_need_factual_citation(greeting):
+        from app.services.pipeline import require_verified_narration
+        from tests.test_dynamic_pipeline import verified
+        script = {'scenes': [{'scene_number': 1, 'narration': 'पौधे प्रकाश से भोजन बनाते हैं।'}]}
+        report = verified(script)
+        script['scenes'][0]['narration'] = greeting + script['scenes'][0]['narration']
+>       require_verified_narration(script, report)
+
+.cache/fixes/baseline/backend/tests/test_audit_fixes.py:74:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+script = {'scenes': [{'narration': 'नमस्कार। पौधे प्रकाश से भोजन बनाते हैं।', 'scene_number': 1}]}
+verification = {'citation_accuracy': True, 'claims': [{'citation_ids': ['src'], 'claim_id': 'c1', 'claim_text': 'पौधे प्रकाश से भोजन ... ...}], 'script': {'scenes': [{'narration': 'पौधे प्रकाश से भोजन बनाते हैं।', 'scene_number': 1}]}, 'status': 'passed'}
+
+    def require_verified_narration(script: dict, verification: dict) -> None:
+        """Do not let claim extraction omissions silently pass the delivery gate."""
+        if verification["status"] != "passed" or not verification["citation_accuracy"]:
+            raise NeedsReview("Unsupported content or invalid citations require targeted correction")
+        for scene in script["scenes"]:
+            text = scene["narration"]
+            covered = bytearray(len(text))
+            for claim in verification["claims"]:
+                if claim["scene_number"] != scene["scene_number"] or claim["status"] != "Supported" or not claim["citation_ids"]:
+                    continue
+                exact = claim["claim_text"]
+                if not exact:
+                    continue
+                for match in re.finditer(re.escape(exact), text):
+                    covered[match.start():match.end()] = b"\1" * (match.end() - match.start())
+            if any(char.isalnum() and not covered[i] for i, char in enumerate(text)):
+>               raise NeedsReview("Claim extraction left unverified narration; delivery blocked")
+E               app.services.pipeline.NeedsReview: Claim extraction left unverified narration; delivery blocked
+
+.cache/fixes/baseline/backend/app/services/pipeline.py:44: NeedsReview
+____ test_known_standalone_greeting_does_not_need_factual_citation[Hello! ] ____
+
+greeting = 'Hello! '
+
+    @pytest.mark.parametrize('greeting', ['नमस्ते! ', 'नमस्कार। ', 'Hello! '])
+    def test_known_standalone_greeting_does_not_need_factual_citation(greeting):
+        from app.services.pipeline import require_verified_narration
+        from tests.test_dynamic_pipeline import verified
+        script = {'scenes': [{'scene_number': 1, 'narration': 'पौधे प्रकाश से भोजन बनाते हैं।'}]}
+        report = verified(script)
+        script['scenes'][0]['narration'] = greeting + script['scenes'][0]['narration']
+>       require_verified_narration(script, report)
+
+.cache/fixes/baseline/backend/tests/test_audit_fixes.py:74:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+script = {'scenes': [{'narration': 'Hello! पौधे प्रकाश से भोजन बनाते हैं।', 'scene_number': 1}]}
+verification = {'citation_accuracy': True, 'claims': [{'citation_ids': ['src'], 'claim_id': 'c1', 'claim_text': 'पौधे प्रकाश से भोजन ... ...}], 'script': {'scenes': [{'narration': 'पौधे प्रकाश से भोजन बनाते हैं।', 'scene_number': 1}]}, 'status': 'passed'}
+
+    def require_verified_narration(script: dict, verification: dict) -> None:
+        """Do not let claim extraction omissions silently pass the delivery gate."""
+        if verification["status"] != "passed" or not verification["citation_accuracy"]:
+            raise NeedsReview("Unsupported content or invalid citations require targeted correction")
+        for scene in script["scenes"]:
+            text = scene["narration"]
+            covered = bytearray(len(text))
+            for claim in verification["claims"]:
+                if claim["scene_number"] != scene["scene_number"] or claim["status"] != "Supported" or not claim["citation_ids"]:
+                    continue
+                exact = claim["claim_text"]
+                if not exact:
+                    continue
+                for match in re.finditer(re.escape(exact), text):
+                    covered[match.start():match.end()] = b"\1" * (match.end() - match.start())
+            if any(char.isalnum() and not covered[i] for i, char in enumerate(text)):
+>               raise NeedsReview("Claim extraction left unverified narration; delivery blocked")
+E               app.services.pipeline.NeedsReview: Claim extraction left unverified narration; delivery blocked
+
+.cache/fixes/baseline/backend/app/services/pipeline.py:44: NeedsReview
+_ test_invalidated_cache_replaces_only_after_success_and_retains_other_stages __
+
+    @pytest.mark.asyncio
+    async def test_invalidated_cache_replaces_only_after_success_and_retains_other_stages():
+        from app.services.pipeline import Pipeline
+        from tests.test_dynamic_pipeline import MemoryStore
+        class Store(MemoryStore):
+            async def replace(self, key, value): await self.put(key, value)
+        store = Store()
+        worker = Pipeline(store)
+        calls = []
+        async def original(): return {'path': 'gone'}
+        async def valid(value): return value['path'] == 'repaired'
+        async def failure():
+            calls.append('failed')
+            raise TimeoutError('temporary outage')
+        async def repair():
+            calls.append('repaired')
+            return {'path': 'repaired'}
+        await worker.cached('render/1', 'scene', original)
+        await worker.cached('facts', 'script', original)
+        snapshot = dict(store.values)
+        with pytest.raises(TimeoutError):
+>           await worker.cached('render/1', 'scene', failure, validate=valid)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           TypeError: Pipeline.cached() got an unexpected keyword argument 'validate'
+
+.cache/fixes/baseline/backend/tests/test_audit_fixes.py:108: TypeError
+____________ test_cancelled_cache_repair_never_replaces_checkpoint _____________
+
+    @pytest.mark.asyncio
+    async def test_cancelled_cache_repair_never_replaces_checkpoint():
+        from app.services.pipeline import Pipeline, Cancelled
+        from tests.test_dynamic_pipeline import MemoryStore
+        store = MemoryStore()
+        worker = Pipeline(store)
+        async def original(): return 'old'
+        await worker.cached('render/1', 'scene', original)
+        async def invalid(value):
+            store.cancelled = True
+            return False
+        with pytest.raises(Cancelled):
+>           await worker.cached('render/1', 'scene', original, validate=invalid)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           TypeError: Pipeline.cached() got an unexpected keyword argument 'validate'
+
+.cache/fixes/baseline/backend/tests/test_audit_fixes.py:128: TypeError
+___ test_storage_absence_requires_explicit_object_not_found[404-body0-True] ____
+
+status = 404, body = {}, expected = True
+
+    @pytest.mark.parametrize('status, body, expected', [
+        (404, {}, True), (400, {'statusCode': '404', 'error': 'not_found'}, True),
+        (400, {'statusCode': '403', 'error': 'not_found'}, False),
+        (400, {'message': 'Object not found'}, False),
+        (403, {'statusCode': '404', 'error': 'not_found'}, False), (500, {}, False),
+    ])
+    def test_storage_absence_requires_explicit_object_not_found(status, body, expected):
+>       from app.services.video import _missing_object
+E       ImportError: cannot import name '_missing_object' from 'app.services.video' (/home/user/hindi-ai-teacher/.cache/fixes/baseline/backend/app/services/video.py)
+
+.cache/fixes/baseline/backend/tests/test_audit_fixes.py:139: ImportError
+___ test_storage_absence_requires_explicit_object_not_found[400-body1-True] ____
+
+status = 400, body = {'error': 'not_found', 'statusCode': '404'}
+expected = True
+
+    @pytest.mark.parametrize('status, body, expected', [
+        (404, {}, True), (400, {'statusCode': '404', 'error': 'not_found'}, True),
+        (400, {'statusCode': '403', 'error': 'not_found'}, False),
+        (400, {'message': 'Object not found'}, False),
+        (403, {'statusCode': '404', 'error': 'not_found'}, False), (500, {}, False),
+    ])
+    def test_storage_absence_requires_explicit_object_not_found(status, body, expected):
+>       from app.services.video import _missing_object
+E       ImportError: cannot import name '_missing_object' from 'app.services.video' (/home/user/hindi-ai-teacher/.cache/fixes/baseline/backend/app/services/video.py)
+
+.cache/fixes/baseline/backend/tests/test_audit_fixes.py:139: ImportError
+___ test_storage_absence_requires_explicit_object_not_found[400-body2-False] ___
+
+status = 400, body = {'error': 'not_found', 'statusCode': '403'}
+expected = False
+
+    @pytest.mark.parametrize('status, body, expected', [
+        (404, {}, True), (400, {'statusCode': '404', 'error': 'not_found'}, True),
+        (400, {'statusCode': '403', 'error': 'not_found'}, False),
+        (400, {'message': 'Object not found'}, False),
+        (403, {'statusCode': '404', 'error': 'not_found'}, False), (500, {}, False),
+    ])
+    def test_storage_absence_requires_explicit_object_not_found(status, body, expected):
+>       from app.services.video import _missing_object
+E       ImportError: cannot import name '_missing_object' from 'app.services.video' (/home/user/hindi-ai-teacher/.cache/fixes/baseline/backend/app/services/video.py)
+
+.cache/fixes/baseline/backend/tests/test_audit_fixes.py:139: ImportError
+___ test_storage_absence_requires_explicit_object_not_found[400-body3-False] ___
+
+status = 400, body = {'message': 'Object not found'}, expected = False
+
+    @pytest.mark.parametrize('status, body, expected', [
+        (404, {}, True), (400, {'statusCode': '404', 'error': 'not_found'}, True),
+        (400, {'statusCode': '403', 'error': 'not_found'}, False),
+        (400, {'message': 'Object not found'}, False),
+        (403, {'statusCode': '404', 'error': 'not_found'}, False), (500, {}, False),
+    ])
+    def test_storage_absence_requires_explicit_object_not_found(status, body, expected):
+>       from app.services.video import _missing_object
+E       ImportError: cannot import name '_missing_object' from 'app.services.video' (/home/user/hindi-ai-teacher/.cache/fixes/baseline/backend/app/services/video.py)
+
+.cache/fixes/baseline/backend/tests/test_audit_fixes.py:139: ImportError
+___ test_storage_absence_requires_explicit_object_not_found[403-body4-False] ___
+
+status = 403, body = {'error': 'not_found', 'statusCode': '404'}
+expected = False
+
+    @pytest.mark.parametrize('status, body, expected', [
+        (404, {}, True), (400, {'statusCode': '404', 'error': 'not_found'}, True),
+        (400, {'statusCode': '403', 'error': 'not_found'}, False),
+        (400, {'message': 'Object not found'}, False),
+        (403, {'statusCode': '404', 'error': 'not_found'}, False), (500, {}, False),
+    ])
+    def test_storage_absence_requires_explicit_object_not_found(status, body, expected):
+>       from app.services.video import _missing_object
+E       ImportError: cannot import name '_missing_object' from 'app.services.video' (/home/user/hindi-ai-teacher/.cache/fixes/baseline/backend/app/services/video.py)
+
+.cache/fixes/baseline/backend/tests/test_audit_fixes.py:139: ImportError
+___ test_storage_absence_requires_explicit_object_not_found[500-body5-False] ___
+
+status = 500, body = {}, expected = False
+
+    @pytest.mark.parametrize('status, body, expected', [
+        (404, {}, True), (400, {'statusCode': '404', 'error': 'not_found'}, True),
+        (400, {'statusCode': '403', 'error': 'not_found'}, False),
+        (400, {'message': 'Object not found'}, False),
+        (403, {'statusCode': '404', 'error': 'not_found'}, False), (500, {}, False),
+    ])
+    def test_storage_absence_requires_explicit_object_not_found(status, body, expected):
+>       from app.services.video import _missing_object
+E       ImportError: cannot import name '_missing_object' from 'app.services.video' (/home/user/hindi-ai-teacher/.cache/fixes/baseline/backend/app/services/video.py)
+
+.cache/fixes/baseline/backend/tests/test_audit_fixes.py:139: ImportError
+_________ test_identical_explanation_cannot_satisfy_distinct_subtopics _________
+
+    def test_identical_explanation_cannot_satisfy_distinct_subtopics():
+        from app.services.coverage import coverage_report
+        from tests.test_dynamic_pipeline import subtopic, verified
+        script = {'scenes': [{'scene_number': 1, 'narration': 'A candidate key is a minimal superkey.'}]}
+        sections = [{'script': script, 'verification': verified(script),
+                     'coverage': {'subtopic_id': f's{i}', 'complete': True, 'assessments': []}} for i in [0, 1]]
+        report = coverage_report({'subtopics': [subtopic(0), subtopic(1)]}, sections, [1], 2)
+>       assert not report['complete']
+E       assert not True
+
+.cache/fixes/baseline/backend/tests/test_audit_fixes.py:152: AssertionError
+_______________ test_repeated_subtopics_block_before_paid_media ________________
+
+    @pytest.mark.asyncio
+    async def test_repeated_subtopics_block_before_paid_media():
+        from app.services.pipeline import NeedsReview
+        from tests.test_dynamic_pipeline import FakeProviders, MemoryStore, pipeline
+        from uuid import uuid4
+        class Repeated(FakeProviders):
+            async def generate_script(self, *args, **kwargs):
+                script = await super().generate_script(*args, **kwargs)
+                script['scenes'][0]['narration'] = 'Identical synthetic teaching fixture.'
+                return script
+        fake = Repeated(2)
+>       with pytest.raises(NeedsReview, match='before TTS'):
+E       Failed: DID NOT RAISE <class 'app.services.pipeline.NeedsReview'>
+
+.cache/fixes/baseline/backend/tests/test_audit_fixes.py:167: Failed
+_________ test_streamed_storage_not_found_body_survives_response_close _________
+
+tmp_path = PosixPath('/tmp/pytest-of-user/pytest-14/test_streamed_storage_not_foun0')
+
+    @pytest.mark.asyncio
+    async def test_streamed_storage_not_found_body_survives_response_close(tmp_path):
+        from app.core.config import Settings
+>       from app.services.video import VideoAssemblyService, _missing_object
+E       ImportError: cannot import name '_missing_object' from 'app.services.video' (/home/user/hindi-ai-teacher/.cache/fixes/baseline/backend/app/services/video.py)
+
+.cache/fixes/baseline/backend/tests/test_audit_fixes.py:175: ImportError
+________ test_mocked_scene_render_resume_and_subtitle_contract[missing] ________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f9bef2c8450>
+damage = 'missing'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('damage', ['missing', 'corrupt', '403', '429', '503'])
+    async def test_mocked_scene_render_resume_and_subtitle_contract(monkeypatch, damage):
+        objects = {}
+        job = str(uuid4())
+        settings = Settings(supabase_url='https://storage.example', supabase_service_role_key='test', supabase_db_url='postgres://test')
+        async def handler(request):
+            key = request.url.path.split('/generated-media/')[1]
+            if request.method=='POST':
+                objects[key] = await request.aread()
+                return httpx.Response(200, json={})
+            value = objects.get(key)
+            if isinstance(value, int): return httpx.Response(value)
+            if value is None: return httpx.Response(404)
+            return httpx.Response(200, content=value)
+        service = VideoAssemblyService(settings, transport=httpx.MockTransport(handler))
+        rendered = []
+        async def render(props_path, output):
+            props = json.loads(props_path.read_text())
+            assert props['subtitles'][0]['startFrame']==0
+            assert props['subtitles'][-1]['endFrame']==props['scenes'][0]['durationInFrames']
+            rendered.append(props['scenes'][0]['sceneNumber'])
+            output.write_bytes(b'MOCK render, not video')
+        async def run(*args, **kwargs):
+            if args[-1] != '-':
+                Path(args[-1]).write_bytes(b'MOCK concat, not video')
+            return ''
+        async def measure(path): return 4.0 if path.name=='final.mp4' else 2.0
+        async def finish(source, output, music, duration): output.write_bytes(b'MOCK final, not video')
+        monkeypatch.setattr(service, '_render_remotion', render)
+        monkeypatch.setattr(service, '_run', run)
+        monkeypatch.setattr(service, '_media_duration', measure)
+        monkeypatch.setattr(service, '_finish_with_ffmpeg', finish)
+        async def validate(path):
+            if path.read_bytes() == b'corrupt': raise RuntimeError('Invalid media')
+        monkeypatch.setattr(service, '_validate_av_streams', validate)
+        script = valid_response()
+        script['scenes'] = script['scenes'][:2]
+        audio = []
+        for n in [1,2]:
+            path = f'{job}/audio/scene-{n}.wav'
+            objects[path] = b'MOCK audio'
+            audio.append({'scene_number':n,'part_number':1,'storage_path':path})
+        class RepairStore(MemoryStore):
+            async def replace(self, key, value): await self.put(key, value)
+        checkpoint = pipeline(RepairStore(), FakeProviders(1))
+        result = await service.assemble_and_store(job, script, audio, checkpoint=checkpoint)
+        assert result['status']=='rendered'  # never completed before coverage/PDF gates
+        assert result['rendered_scene_numbers']==[1,2]
+        assert objects[result['subtitles_vtt_path']].startswith(b'WEBVTT')
+        assert '00:00:04,000' in objects[result['subtitles_path']].decode()
+        await service.assemble_and_store(job, script, audio, checkpoint=checkpoint)
+        assert rendered==[1,2]
+        key = next(key for key in objects if '/video/chunk-1-' in key)
+        if damage == 'missing': del objects[key]
+        elif damage == 'corrupt': objects[key] = b'corrupt'
+        else: objects[key] = int(damage)
+        if damage.isdigit():
+            with pytest.raises(httpx.HTTPStatusError):
+                await service.assemble_and_store(job, script, audio, checkpoint=checkpoint)
+            assert rendered == [1, 2]  # no paid re-render on auth/outage errors
+        else:
+>           await service.assemble_and_store(job, script, audio, checkpoint=checkpoint)
+
+.cache/fixes/baseline/backend/tests/test_recovery_and_delivery.py:111:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.cache/fixes/baseline/backend/app/services/video.py:276: in assemble_and_store
+    await self._download_object(client, result["storage_path"], destination)
+.cache/fixes/baseline/backend/app/services/video.py:135: in _download_object
+    response.raise_for_status()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <Response [404 Not Found]>
+
+    def raise_for_status(self) -> Response:
+        """
+        Raise the `HTTPStatusError` if one occurred.
+        """
+        request = self._request
+        if request is None:
+            raise RuntimeError(
+                "Cannot call `raise_for_status` as the request "
+                "instance has not been set on this response."
+            )
+
+        if self.is_success:
+            return self
+
+        if self.has_redirect_location:
+            message = (
+                "{error_type} '{0.status_code} {0.reason_phrase}' for url '{0.url}'\n"
+                "Redirect location: '{0.headers[location]}'\n"
+                "For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/{0.status_code}"
+            )
+        else:
+            message = (
+                "{error_type} '{0.status_code} {0.reason_phrase}' for url '{0.url}'\n"
+                "For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/{0.status_code}"
+            )
+
+        status_class = self.status_code // 100
+        error_types = {
+            1: "Informational response",
+            3: "Redirect response",
+            4: "Client error",
+            5: "Server error",
+        }
+        error_type = error_types.get(status_class, "Invalid status code")
+        message = message.format(self, error_type=error_type)
+>       raise HTTPStatusError(message, request=request, response=self)
+E       httpx.HTTPStatusError: Client error '404 Not Found' for url 'https://storage.example/storage/v1/object/generated-media/543dd886-8fc6-4cc8-878c-6689fe32b4a1/video/chunk-1-5c219886799bd70d8adfa4a2.mp4'
+E       For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404
+
+.venv/lib/python3.11/site-packages/httpx/_models.py:829: HTTPStatusError
+________ test_mocked_scene_render_resume_and_subtitle_contract[corrupt] ________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f9bebdd07d0>
+damage = 'corrupt'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('damage', ['missing', 'corrupt', '403', '429', '503'])
+    async def test_mocked_scene_render_resume_and_subtitle_contract(monkeypatch, damage):
+        objects = {}
+        job = str(uuid4())
+        settings = Settings(supabase_url='https://storage.example', supabase_service_role_key='test', supabase_db_url='postgres://test')
+        async def handler(request):
+            key = request.url.path.split('/generated-media/')[1]
+            if request.method=='POST':
+                objects[key] = await request.aread()
+                return httpx.Response(200, json={})
+            value = objects.get(key)
+            if isinstance(value, int): return httpx.Response(value)
+            if value is None: return httpx.Response(404)
+            return httpx.Response(200, content=value)
+        service = VideoAssemblyService(settings, transport=httpx.MockTransport(handler))
+        rendered = []
+        async def render(props_path, output):
+            props = json.loads(props_path.read_text())
+            assert props['subtitles'][0]['startFrame']==0
+            assert props['subtitles'][-1]['endFrame']==props['scenes'][0]['durationInFrames']
+            rendered.append(props['scenes'][0]['sceneNumber'])
+            output.write_bytes(b'MOCK render, not video')
+        async def run(*args, **kwargs):
+            if args[-1] != '-':
+                Path(args[-1]).write_bytes(b'MOCK concat, not video')
+            return ''
+        async def measure(path): return 4.0 if path.name=='final.mp4' else 2.0
+        async def finish(source, output, music, duration): output.write_bytes(b'MOCK final, not video')
+        monkeypatch.setattr(service, '_render_remotion', render)
+        monkeypatch.setattr(service, '_run', run)
+        monkeypatch.setattr(service, '_media_duration', measure)
+        monkeypatch.setattr(service, '_finish_with_ffmpeg', finish)
+        async def validate(path):
+            if path.read_bytes() == b'corrupt': raise RuntimeError('Invalid media')
+        monkeypatch.setattr(service, '_validate_av_streams', validate)
+        script = valid_response()
+        script['scenes'] = script['scenes'][:2]
+        audio = []
+        for n in [1,2]:
+            path = f'{job}/audio/scene-{n}.wav'
+            objects[path] = b'MOCK audio'
+            audio.append({'scene_number':n,'part_number':1,'storage_path':path})
+        class RepairStore(MemoryStore):
+            async def replace(self, key, value): await self.put(key, value)
+        checkpoint = pipeline(RepairStore(), FakeProviders(1))
+        result = await service.assemble_and_store(job, script, audio, checkpoint=checkpoint)
+        assert result['status']=='rendered'  # never completed before coverage/PDF gates
+        assert result['rendered_scene_numbers']==[1,2]
+        assert objects[result['subtitles_vtt_path']].startswith(b'WEBVTT')
+        assert '00:00:04,000' in objects[result['subtitles_path']].decode()
+        await service.assemble_and_store(job, script, audio, checkpoint=checkpoint)
+        assert rendered==[1,2]
+        key = next(key for key in objects if '/video/chunk-1-' in key)
+        if damage == 'missing': del objects[key]
+        elif damage == 'corrupt': objects[key] = b'corrupt'
+        else: objects[key] = int(damage)
+        if damage.isdigit():
+            with pytest.raises(httpx.HTTPStatusError):
+                await service.assemble_and_store(job, script, audio, checkpoint=checkpoint)
+            assert rendered == [1, 2]  # no paid re-render on auth/outage errors
+        else:
+            await service.assemble_and_store(job, script, audio, checkpoint=checkpoint)
+>           assert rendered == [1, 2, 1]  # only damaged scene regenerated
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           assert [1, 2] == [1, 2, 1]
+E
+E             Right contains one more item: 1
+E             Use -v to get more diff
+
+.cache/fixes/baseline/backend/tests/test_recovery_and_delivery.py:112: AssertionError
+=============================== warnings summary ===============================
+.venv/lib/python3.11/site-packages/fastapi/testclient.py:1
+  /home/user/hindi-ai-teacher/.venv/lib/python3.11/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED .cache/fixes/baseline/backend/tests/test_audit_fixes.py::test_httpx_exception_chain_retains_transient_classification[error0]
+FAILED .cache/fixes/baseline/backend/tests/test_audit_fixes.py::test_httpx_exception_chain_retains_transient_classification[error1]
+FAILED .cache/fixes/baseline/backend/tests/test_audit_fixes.py::test_status_errors_are_not_all_retriable[400-False]
+FAILED .cache/fixes/baseline/backend/tests/test_audit_fixes.py::test_status_errors_are_not_all_retriable[401-False]
+FAILED .cache/fixes/baseline/backend/tests/test_audit_fixes.py::test_status_errors_are_not_all_retriable[403-False]
+FAILED .cache/fixes/baseline/backend/tests/test_audit_fixes.py::test_status_errors_are_not_all_retriable[404-False]
+FAILED .cache/fixes/baseline/backend/tests/test_audit_fixes.py::test_status_errors_are_not_all_retriable[408-True]
+FAILED .cache/fixes/baseline/backend/tests/test_audit_fixes.py::test_status_errors_are_not_all_retriable[429-True]
+FAILED .cache/fixes/baseline/backend/tests/test_audit_fixes.py::test_status_errors_are_not_all_retriable[500-True]
+FAILED .cache/fixes/baseline/backend/tests/test_audit_fixes.py::test_status_errors_are_not_all_retriable[503-True]
+FAILED .cache/fixes/baseline/backend/tests/test_audit_fixes.py::test_retry_exception_cycle_terminates
+FAILED .cache/fixes/baseline/backend/tests/test_audit_fixes.py::test_mixed_pdf_after_latin_heading_preserves_every_paragraph
+FAILED .cache/fixes/baseline/backend/tests/test_audit_fixes.py::test_known_standalone_greeting_does_not_need_factual_citation[\u0928\u092e\u0938\u094d\u0924\u0947! ]
+FAILED .cache/fixes/baseline/backend/tests/test_audit_fixes.py::test_known_standalone_greeting_does_not_need_factual_citation[\u0928\u092e\u0938\u094d\u0915\u093e\u0930\u0964 ]
+FAILED .cache/fixes/baseline/backend/tests/test_audit_fixes.py::test_known_standalone_greeting_does_not_need_factual_citation[Hello! ]
+FAILED .cache/fixes/baseline/backend/tests/test_audit_fixes.py::test_invalidated_cache_replaces_only_after_success_and_retains_other_stages
+FAILED .cache/fixes/baseline/backend/tests/test_audit_fixes.py::test_cancelled_cache_repair_never_replaces_checkpoint
+FAILED .cache/fixes/baseline/backend/tests/test_audit_fixes.py::test_storage_absence_requires_explicit_object_not_found[404-body0-True]
+FAILED .cache/fixes/baseline/backend/tests/test_audit_fixes.py::test_storage_absence_requires_explicit_object_not_found[400-body1-True]
+FAILED .cache/fixes/baseline/backend/tests/test_audit_fixes.py::test_storage_absence_requires_explicit_object_not_found[400-body2-False]
+FAILED .cache/fixes/baseline/backend/tests/test_audit_fixes.py::test_storage_absence_requires_explicit_object_not_found[400-body3-False]
+FAILED .cache/fixes/baseline/backend/tests/test_audit_fixes.py::test_storage_absence_requires_explicit_object_not_found[403-body4-False]
+FAILED .cache/fixes/baseline/backend/tests/test_audit_fixes.py::test_storage_absence_requires_explicit_object_not_found[500-body5-False]
+FAILED .cache/fixes/baseline/backend/tests/test_audit_fixes.py::test_identical_explanation_cannot_satisfy_distinct_subtopics
+FAILED .cache/fixes/baseline/backend/tests/test_audit_fixes.py::test_repeated_subtopics_block_before_paid_media
+FAILED .cache/fixes/baseline/backend/tests/test_audit_fixes.py::test_streamed_storage_not_found_body_survives_response_close
+FAILED .cache/fixes/baseline/backend/tests/test_recovery_and_delivery.py::test_mocked_scene_render_resume_and_subtitle_contract[missing]
+FAILED .cache/fixes/baseline/backend/tests/test_recovery_and_delivery.py::test_mocked_scene_render_resume_and_subtitle_contract[corrupt]
+28 failed, 12 passed, 1 warning in 1.66s

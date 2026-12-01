@@ -1,0 +1,263 @@
+===== backend-tests.txt =====
+........................................................................ [ 47%]
+........................................................................ [ 95%]
+.......                                                                  [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.11/site-packages/fastapi/testclient.py:1
+  /home/user/hindi-ai-teacher/.venv/lib/python3.11/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+151 passed, 1 warning in 2.40s
+
+===== frontend-checks.txt =====
+npm warn deprecated eslint@9.39.5: This version is no longer supported. Please see https://eslint.org/version-support for other options.
+
+added 379 packages, and audited 386 packages in 15s
+
+152 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+
+> hindi-ai-teacher-frontend@0.1.0 lint
+> eslint .
+
+
+> hindi-ai-teacher-frontend@0.1.0 build
+> next build
+
+▲ Next.js 16.4.6 (Turbopack)
+✓ Running next.config.ts took 26ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 351ms
+  Running TypeScript ...
+  Finished TypeScript in 2.1s ...
+  Collecting page data using 1 worker ...
+  Generating static pages using 1 worker (0/3) ...
+✓ Generating static pages using 1 worker (3/3) in 170ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+└ ○ /_not-found
+
+
+○  (Static)  prerendered as static content
+
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {},
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "dependencies": {
+      "prod": 27,
+      "dev": 385,
+      "optional": 88,
+      "peer": 0,
+      "peerOptional": 0,
+      "total": 449
+    }
+  }
+}
+
+===== renderer-checks.txt =====
+
+added 195 packages, and audited 196 packages in 11s
+
+28 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+
+> hindi-ai-teacher-video-renderer@0.1.0 test:contract
+> tsc --outDir .cache --jsx react-jsx --esModuleInterop --moduleResolution bundler --module esnext --target es2022 --skipLibCheck src/*.tsx && node test-contract.mjs && node test-browser-config.mjs
+
+3 dynamic composition contracts passed (no media rendered)
+2 configured/default browser propagation contracts passed (Remotion mocked)
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {},
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "dependencies": {
+      "prod": 170,
+      "dev": 0,
+      "optional": 78,
+      "peer": 26,
+      "peerOptional": 0,
+      "total": 247
+    }
+  }
+}
+
+===== full-regressions-after.txt =====
+........................................                                 [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.11/site-packages/fastapi/testclient.py:1
+  /home/user/hindi-ai-teacher/.venv/lib/python3.11/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+40 passed, 1 warning in 1.28s
+
+===== repetition-before.txt =====
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_________ test_identical_explanation_cannot_satisfy_distinct_subtopics _________
+
+    def test_identical_explanation_cannot_satisfy_distinct_subtopics():
+        from app.services.coverage import coverage_report
+        from tests.test_dynamic_pipeline import subtopic, verified
+        script = {'scenes': [{'scene_number': 1, 'narration': 'A candidate key is a minimal superkey.'}]}
+        sections = [{'script': script, 'verification': verified(script),
+                     'coverage': {'subtopic_id': f's{i}', 'complete': True, 'assessments': []}} for i in [0, 1]]
+        report = coverage_report({'subtopics': [subtopic(0), subtopic(1)]}, sections, [1], 2)
+>       assert not report['complete']
+E       assert not True
+
+backend/tests/test_audit_fixes.py:152: AssertionError
+=========================== short test summary info ============================
+FAILED backend/tests/test_audit_fixes.py::test_identical_explanation_cannot_satisfy_distinct_subtopics
+1 failed, 26 deselected in 0.55s
+
+===== greeting-before.txt =====
+FFF...                                                                   [100%]
+=================================== FAILURES ===================================
+_ test_known_standalone_greeting_does_not_need_factual_citation[\u0928\u092e\u0938\u094d\u0924\u0947! ] _
+
+greeting = 'नमस्ते! '
+
+    @pytest.mark.parametrize('greeting', ['नमस्ते! ', 'नमस्कार। ', 'Hello! '])
+    def test_known_standalone_greeting_does_not_need_factual_citation(greeting):
+        from app.services.pipeline import require_verified_narration
+        from tests.test_dynamic_pipeline import verified
+        script = {'scenes': [{'scene_number': 1, 'narration': 'पौधे प्रकाश से भोजन बनाते हैं।'}]}
+        report = verified(script)
+        script['scenes'][0]['narration'] = greeting + script['scenes'][0]['narration']
+>       require_verified_narration(script, report)
+
+backend/tests/test_audit_fixes.py:72:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+script = {'scenes': [{'narration': 'नमस्ते! पौधे प्रकाश से भोजन बनाते हैं।', 'scene_number': 1}]}
+verification = {'citation_accuracy': True, 'claims': [{'citation_ids': ['src'], 'claim_id': 'c1', 'claim_text': 'पौधे प्रकाश से भोजन ... ...}], 'script': {'scenes': [{'narration': 'पौधे प्रकाश से भोजन बनाते हैं।', 'scene_number': 1}]}, 'status': 'passed'}
+
+    def require_verified_narration(script: dict, verification: dict) -> None:
+        """Do not let claim extraction omissions silently pass the delivery gate."""
+        if verification["status"] != "passed" or not verification["citation_accuracy"]:
+            raise NeedsReview("Unsupported content or invalid citations require targeted correction")
+        for scene in script["scenes"]:
+            text = scene["narration"]
+            covered = bytearray(len(text))
+            for claim in verification["claims"]:
+                if claim["scene_number"] != scene["scene_number"] or claim["status"] != "Supported" or not claim["citation_ids"]:
+                    continue
+                exact = claim["claim_text"]
+                if not exact:
+                    continue
+                for match in re.finditer(re.escape(exact), text):
+                    covered[match.start():match.end()] = b"\1" * (match.end() - match.start())
+            if any(char.isalnum() and not covered[i] for i, char in enumerate(text)):
+>               raise NeedsReview("Claim extraction left unverified narration; delivery blocked")
+E               app.services.pipeline.NeedsReview: Claim extraction left unverified narration; delivery blocked
+
+backend/app/services/pipeline.py:44: NeedsReview
+_ test_known_standalone_greeting_does_not_need_factual_citation[\u0928\u092e\u0938\u094d\u0915\u093e\u0930\u0964 ] _
+
+greeting = 'नमस्कार। '
+
+    @pytest.mark.parametrize('greeting', ['नमस्ते! ', 'नमस्कार। ', 'Hello! '])
+    def test_known_standalone_greeting_does_not_need_factual_citation(greeting):
+        from app.services.pipeline import require_verified_narration
+        from tests.test_dynamic_pipeline import verified
+        script = {'scenes': [{'scene_number': 1, 'narration': 'पौधे प्रकाश से भोजन बनाते हैं।'}]}
+        report = verified(script)
+        script['scenes'][0]['narration'] = greeting + script['scenes'][0]['narration']
+>       require_verified_narration(script, report)
+
+backend/tests/test_audit_fixes.py:72:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+script = {'scenes': [{'narration': 'नमस्कार। पौधे प्रकाश से भोजन बनाते हैं।', 'scene_number': 1}]}
+verification = {'citation_accuracy': True, 'claims': [{'citation_ids': ['src'], 'claim_id': 'c1', 'claim_text': 'पौधे प्रकाश से भोजन ... ...}], 'script': {'scenes': [{'narration': 'पौधे प्रकाश से भोजन बनाते हैं।', 'scene_number': 1}]}, 'status': 'passed'}
+
+    def require_verified_narration(script: dict, verification: dict) -> None:
+        """Do not let claim extraction omissions silently pass the delivery gate."""
+        if verification["status"] != "passed" or not verification["citation_accuracy"]:
+            raise NeedsReview("Unsupported content or invalid citations require targeted correction")
+        for scene in script["scenes"]:
+            text = scene["narration"]
+            covered = bytearray(len(text))
+            for claim in verification["claims"]:
+                if claim["scene_number"] != scene["scene_number"] or claim["status"] != "Supported" or not claim["citation_ids"]:
+                    continue
+                exact = claim["claim_text"]
+                if not exact:
+                    continue
+                for match in re.finditer(re.escape(exact), text):
+                    covered[match.start():match.end()] = b"\1" * (match.end() - match.start())
+            if any(char.isalnum() and not covered[i] for i, char in enumerate(text)):
+>               raise NeedsReview("Claim extraction left unverified narration; delivery blocked")
+E               app.services.pipeline.NeedsReview: Claim extraction left unverified narration; delivery blocked
+
+backend/app/services/pipeline.py:44: NeedsReview
+____ test_known_standalone_greeting_does_not_need_factual_citation[Hello! ] ____
+
+greeting = 'Hello! '
+
+    @pytest.mark.parametrize('greeting', ['नमस्ते! ', 'नमस्कार। ', 'Hello! '])
+    def test_known_standalone_greeting_does_not_need_factual_citation(greeting):
+        from app.services.pipeline import require_verified_narration
+        from tests.test_dynamic_pipeline import verified
+        script = {'scenes': [{'scene_number': 1, 'narration': 'पौधे प्रकाश से भोजन बनाते हैं।'}]}
+        report = verified(script)
+        script['scenes'][0]['narration'] = greeting + script['scenes'][0]['narration']
+>       require_verified_narration(script, report)
+
+backend/tests/test_audit_fixes.py:72:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+script = {'scenes': [{'narration': 'Hello! पौधे प्रकाश से भोजन बनाते हैं।', 'scene_number': 1}]}
+verification = {'citation_accuracy': True, 'claims': [{'citation_ids': ['src'], 'claim_id': 'c1', 'claim_text': 'पौधे प्रकाश से भोजन ... ...}], 'script': {'scenes': [{'narration': 'पौधे प्रकाश से भोजन बनाते हैं।', 'scene_number': 1}]}, 'status': 'passed'}
+
+    def require_verified_narration(script: dict, verification: dict) -> None:
+        """Do not let claim extraction omissions silently pass the delivery gate."""
+        if verification["status"] != "passed" or not verification["citation_accuracy"]:
+            raise NeedsReview("Unsupported content or invalid citations require targeted correction")
+        for scene in script["scenes"]:
+            text = scene["narration"]
+            covered = bytearray(len(text))
+            for claim in verification["claims"]:
+                if claim["scene_number"] != scene["scene_number"] or claim["status"] != "Supported" or not claim["citation_ids"]:
+                    continue
+                exact = claim["claim_text"]
+                if not exact:
+                    continue
+                for match in re.finditer(re.escape(exact), text):
+                    covered[match.start():match.end()] = b"\1" * (match.end() - match.start())
+            if any(char.isalnum() and not covered[i] for i, char in enumerate(text)):
+>               raise NeedsReview("Claim extraction left unverified narration; delivery blocked")
+E               app.services.pipeline.NeedsReview: Claim extraction left unverified narration; delivery blocked
+
+backend/app/services/pipeline.py:44: NeedsReview
+=========================== short test summary info ============================
+FAILED backend/tests/test_audit_fixes.py::test_known_standalone_greeting_does_not_need_factual_citation[\u0928\u092e\u0938\u094d\u0924\u0947! ]
+FAILED backend/tests/test_audit_fixes.py::test_known_standalone_greeting_does_not_need_factual_citation[\u0928\u092e\u0938\u094d\u0915\u093e\u0930\u0964 ]
+FAILED backend/tests/test_audit_fixes.py::test_known_standalone_greeting_does_not_need_factual_citation[Hello! ]
+3 failed, 3 passed, 12 deselected in 0.56s

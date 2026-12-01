@@ -1,0 +1,37 @@
+[
+  {
+    "directory": "frontend",
+    "exit_code": 0,
+    "counts": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "advisory_packages": []
+  },
+  {
+    "directory": "backend/video_renderer",
+    "exit_code": 1,
+    "counts": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 8,
+      "critical": 0,
+      "total": 8
+    },
+    "advisory_packages": [
+      "@remotion/bundler",
+      "@remotion/codemods",
+      "@remotion/elevenlabs",
+      "@remotion/media",
+      "@remotion/openai-whisper",
+      "@remotion/studio",
+      "@remotion/studio-protocol",
+      "zod"
+    ]
+  }
+]

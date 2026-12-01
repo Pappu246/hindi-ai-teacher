@@ -1,0 +1,335 @@
+{
+  "baseline_head": "3d1cb92d7eec5156a28faf53d56637aca841e0da",
+  "branch": "arena/c4d7f561-hindi-ai-teacher",
+  "tracked_modified": 11,
+  "untracked": 35,
+  "changed_files": 46,
+  "tracked_diff": "746 insertions,260 deletions before this turn; untracked separate",
+  "files": [
+    {
+      "path": "backend/app/services/coverage.py",
+      "bytes": 8143,
+      "binary": false,
+      "lines": 153,
+      "sha256": "f2f2fab3e3a6e9f91de58d15d5e32a2dedb723c832a6808cc97c9fd1147aed1e"
+    },
+    {
+      "path": "backend/app/services/notes.py",
+      "bytes": 3480,
+      "binary": false,
+      "lines": 69,
+      "sha256": "94f5e300c4086a83ec1298b2eb8d3ab0d49d097de81956225fa8e36c9c30f89e"
+    },
+    {
+      "path": "backend/app/services/pipeline.py",
+      "bytes": 12363,
+      "binary": false,
+      "lines": 208,
+      "sha256": "8226ba9695e3f93d57582f601c9e3ba0c982bfb9f02892578863733c3e53e9f2"
+    },
+    {
+      "path": "backend/app/services/video.py",
+      "bytes": 20825,
+      "binary": false,
+      "lines": 394,
+      "sha256": "e95dd4fc4a197123cfe8a56c6b7bc607f780df35992d86c6b15da876a94c264f"
+    },
+    {
+      "path": "backend/app/tasks/pipeline.py",
+      "bytes": 7712,
+      "binary": false,
+      "lines": 147,
+      "sha256": "a5a1c459db55f2ddb7383c311601daed2662802f6682a255228cf75d12ee65d0"
+    },
+    {
+      "path": "backend/requirements.txt",
+      "bytes": 263,
+      "binary": false,
+      "lines": 13,
+      "sha256": "aa5b094f4b1819ca6e89efff811ebe875c53ad821b27525c452639da74141403"
+    },
+    {
+      "path": "backend/tests/test_audit_fixes.py",
+      "bytes": 9489,
+      "binary": false,
+      "lines": 186,
+      "sha256": "e19837325fd70c48ef8a50717198a40caceb0452feb5241ba909cd222596ff28"
+    },
+    {
+      "path": "backend/tests/test_recovery_and_delivery.py",
+      "bytes": 8675,
+      "binary": false,
+      "lines": 184,
+      "sha256": "7ed3ecf0f787279225f9f7597749fb4fa6253a3d9f5ef3ad560dc0979db80487"
+    },
+    {
+      "path": "backend/video_renderer/package-lock.json",
+      "bytes": 117427,
+      "binary": false,
+      "lines": 3205,
+      "sha256": "07003d197ee4367abb0db43a70e05a1c28b07a1b8b180045b3088abd5286f24d"
+    },
+    {
+      "path": "backend/video_renderer/package.json",
+      "bytes": 612,
+      "binary": false,
+      "lines": 19,
+      "sha256": "d611f6322a7fb428adb574a31174d8ffe0ed57574a101c34b189246757ffe210"
+    },
+    {
+      "path": "backend/video_renderer/render.mjs",
+      "bytes": 1024,
+      "binary": false,
+      "lines": 32,
+      "sha256": "9aaa1d80c22c7177fab6495a28c9247a95d15f45841f96910967519bed31878d"
+    },
+    {
+      "path": "backend/video_renderer/test-browser-config.mjs",
+      "bytes": 1118,
+      "binary": false,
+      "lines": 23,
+      "sha256": "070a1672409efa12cf0ea916079a5421a04fa3bb2df2a97f331c94fe946d84f6"
+    },
+    {
+      "path": "backend/video_renderer/tests/browser-loader.mjs",
+      "bytes": 817,
+      "binary": false,
+      "lines": 13,
+      "sha256": "49d2c2fb86ff73191edcb5616bd1ea7aa1fcc33c8d9d9a070078fa410dfe7271"
+    },
+    {
+      "path": "docs/audit-fix-implementation.md",
+      "bytes": 18393,
+      "binary": false,
+      "lines": 135,
+      "sha256": "82d4c0c979c90cb8055208646217c0f4e5cc8da9ba8fcd7b5cc5dde3d937225e"
+    },
+    {
+      "path": "docs/audit-fixes/artifact-hashes.json",
+      "bytes": 439,
+      "binary": false,
+      "lines": 14,
+      "sha256": "c74eead20b75e235a5bd7f092cdd1c08fc1a63d0dd7db8014420e9bf89eeb3a4"
+    },
+    {
+      "path": "docs/audit-fixes/browser-evidence.json",
+      "bytes": 1587,
+      "binary": false,
+      "lines": 53,
+      "sha256": "d2622fb29cca25ee373365004f9484611c061dbf6b4d7878bbd394f95c956ecd"
+    },
+    {
+      "path": "docs/audit-fixes/check-results.txt",
+      "bytes": 13581,
+      "binary": false,
+      "lines": 263,
+      "sha256": "9e41c62c51c82c9d6d7c93202c4b731baa4243aed4dadc080fb558f15158c1bd"
+    },
+    {
+      "path": "docs/audit-fixes/check_content_gates.py",
+      "bytes": 960,
+      "binary": false,
+      "lines": 21,
+      "sha256": "a2eb7efd35d9dc29aea97d2962d6f1d49b68b2a3d7420f77e1d66641879256d1"
+    },
+    {
+      "path": "docs/audit-fixes/check_render_recovery.py",
+      "bytes": 4559,
+      "binary": false,
+      "lines": 97,
+      "sha256": "74c221d6f43fe491433caecee6e4f7d882b4a9e82919a35010b30dcce7e76592"
+    },
+    {
+      "path": "docs/audit-fixes/content-gate-evidence.json",
+      "bytes": 5188,
+      "binary": false,
+      "lines": 157,
+      "sha256": "68aab07bfff36f34a4ef5179bc2b48059f8f6a8327aeb45335401b6ae40a7dd3"
+    },
+    {
+      "path": "docs/audit-fixes/dependency-tree.txt",
+      "bytes": 1358,
+      "binary": false,
+      "lines": 40,
+      "sha256": "8bd255118a016f7e9b140effdc060a8a8d8e1a43801164787961788dc75c4066"
+    },
+    {
+      "path": "docs/audit-fixes/frontend-dependency-audit.json",
+      "bytes": 364,
+      "binary": false,
+      "lines": 22,
+      "sha256": "10a2ae4ea04e1ac1e5ba789ada99b3a18b87833a7291621f73ce4b7297a80ccc"
+    },
+    {
+      "path": "docs/audit-fixes/pdf-after.png",
+      "bytes": 15706,
+      "binary": true,
+      "lines": null,
+      "sha256": "9ea696823c356314ba2bb5ed7bfb68ec7df93ec3e789d77dd0dd4ec1834e8d22"
+    },
+    {
+      "path": "docs/audit-fixes/pdf-evidence.json",
+      "bytes": 1026,
+      "binary": false,
+      "lines": 11,
+      "sha256": "9177a7624b697a48c6b1287b6df107dcbd7b1e29f986464347a3210a1f4312ce"
+    },
+    {
+      "path": "docs/audit-fixes/regressions-before.txt",
+      "bytes": 46006,
+      "binary": false,
+      "lines": 737,
+      "sha256": "fd9a84e06a5ff9d5894ac0d976dac69ee51f8b0f12e8774e746f709544c07a4c"
+    },
+    {
+      "path": "docs/audit-fixes/render-recovery-evidence.json",
+      "bytes": 576,
+      "binary": false,
+      "lines": 20,
+      "sha256": "67baa85b11ca0a296be03ba01cf08f3bfdc5682280a6eaa729d859c41c7afa55"
+    },
+    {
+      "path": "docs/audit-fixes/rendered-frame.png",
+      "bytes": 349588,
+      "binary": true,
+      "lines": null,
+      "sha256": "1de628679fb66622f8e8db02592fd761276393d698d755c71436d244ea8ddb27"
+    },
+    {
+      "path": "docs/audit-fixes/rendered-media.json",
+      "bytes": 381,
+      "binary": false,
+      "lines": 24,
+      "sha256": "b5a420283df8c2c761d962170acf96be26b84a6d9fa60cd1103886eb960478f4"
+    },
+    {
+      "path": "docs/audit-fixes/renderer-dependency-audit.json",
+      "bytes": 364,
+      "binary": false,
+      "lines": 22,
+      "sha256": "8391d9716aa679f32fc51f8d9cde16a308ee39694e2d90fdd9ee292a84d36a98"
+    },
+    {
+      "path": "docs/audit-fixes/renderer-evidence.json",
+      "bytes": 537,
+      "binary": false,
+      "lines": 12,
+      "sha256": "ae265bab6c358df7ee6ebb9f0e7d8f9c9b34121b6e4ceccd30bbb6e63f8de41f"
+    },
+    {
+      "path": "docs/audit-fixes/retry-evidence.json",
+      "bytes": 452,
+      "binary": false,
+      "lines": 16,
+      "sha256": "92bf5d7f302f47babc0e3a2d2803a920bb77a7a61514c05fccf0b8aa5e2abad9"
+    },
+    {
+      "path": "docs/audit/browser-evidence.json",
+      "bytes": 1598,
+      "binary": false,
+      "lines": 53,
+      "sha256": "c7092a288ed715681059463929c7ea59ab26395e68aca7fb78e5dd1a0feb487a"
+    },
+    {
+      "path": "docs/audit/browser_audit.mjs",
+      "bytes": 8825,
+      "binary": false,
+      "lines": 90,
+      "sha256": "7d9ef060b9705f62014c1b0e119240b95b6ba1644dbee58f7737db059f752db2"
+    },
+    {
+      "path": "docs/audit/control_render.mjs",
+      "bytes": 1244,
+      "binary": false,
+      "lines": 13,
+      "sha256": "428bc271b80785205da8426e61f6cbffc3f4caa1ce36be5ffe84d81c4b2ed3cd"
+    },
+    {
+      "path": "docs/audit/dependency-evidence.json",
+      "bytes": 675,
+      "binary": false,
+      "lines": 37,
+      "sha256": "c9b2042df58f07295df596994a96053eb5b0f84c53d375038a12141a1dc722a3"
+    },
+    {
+      "path": "docs/audit/evidence/pdf-content-loss.png",
+      "bytes": 11102,
+      "binary": true,
+      "lines": null,
+      "sha256": "8482aff7cdb92ab4039093db7a90aaa5de2a9b500f76b45797afd3bacf33b999"
+    },
+    {
+      "path": "docs/audit/media-evidence.json",
+      "bytes": 1130,
+      "binary": false,
+      "lines": 53,
+      "sha256": "92e27b5737bb8bb086b00aadef6bce1ba4a6e2e4f8b99804b792b46090e42414"
+    },
+    {
+      "path": "docs/audit/media_pdf_audit.py",
+      "bytes": 3763,
+      "binary": false,
+      "lines": 59,
+      "sha256": "a94fbb30061fbf65e052653de4979f75ac8314021b31c8ec79672d2093d0cbc8"
+    },
+    {
+      "path": "docs/audit/pdf-evidence.json",
+      "bytes": 643,
+      "binary": false,
+      "lines": 9,
+      "sha256": "d7abeff32893f64396a598e3a982bcd7644cc54105c1359583fa139ba21789a7"
+    },
+    {
+      "path": "docs/audit/provenance-evidence.json",
+      "bytes": 5835,
+      "binary": false,
+      "lines": 174,
+      "sha256": "4410d907865b43af42fdf8ed856060def0ae47d06d7dfbcc7177af805d91d7a4"
+    },
+    {
+      "path": "docs/audit/release-evidence.json",
+      "bytes": 8103,
+      "binary": false,
+      "lines": 232,
+      "sha256": "60018dca89926696972fd32a205fd369f62d2ff03d4e62481be85693ac669a07"
+    },
+    {
+      "path": "docs/audit/renderer-evidence.json",
+      "bytes": 3554,
+      "binary": false,
+      "lines": 13,
+      "sha256": "abd6d9afae9ab7d2fc46e4f028abc1a72652c10c5981124da83f92ef3405d6a6"
+    },
+    {
+      "path": "docs/audit/renderer_entrypoint_audit.mjs",
+      "bytes": 3081,
+      "binary": false,
+      "lines": 23,
+      "sha256": "824c3bd4bb004058d89f54fdf86384c826dae6fab13b17ea47cede93e2de2690"
+    },
+    {
+      "path": "docs/audit/reproduce_release_findings.py",
+      "bytes": 14216,
+      "binary": false,
+      "lines": 197,
+      "sha256": "3385086cb476040142a5b91b96704b1dedb48c9abf98de065896b4b088d5324e"
+    },
+    {
+      "path": "docs/release-readiness-audit.md",
+      "bytes": 36476,
+      "binary": false,
+      "lines": 347,
+      "sha256": "882061de343ed8399fa5166adb2894d44d25f01c929139d6cd2d00d24ec4cbdf"
+    },
+    {
+      "path": "frontend/app/page.tsx",
+      "bytes": 13814,
+      "binary": false,
+      "lines": 106,
+      "sha256": "c48d8d9c0dd0ba88bc2d2de4d05f27fade38bfbab719a3149fe8a541e9066d11"
+    }
+  ],
+  "secret_scan_files": 131,
+  "secret_pattern_findings": [],
+  "scope": "Heuristic current-file scan only. No values printed. Not a proof of no secrets or historical secret scan."
+}

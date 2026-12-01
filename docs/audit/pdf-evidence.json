@@ -1,0 +1,9 @@
+{
+  "id": "R10-pdf-hindi-content-loss",
+  "status": "FAIL",
+  "source": "AUDIT FIXTURE ONLY — NOT A GENERATED LESSON\n\nहिंदी और English तकनीकी शब्दों का PDF परीक्षण।",
+  "extracted": "AUDIT FIXTURE ONLY — NOT A GENERATED LESSON\nEnglish तकनीकी शब्\nदों का PDF परीक्षण।\n",
+  "fpdf2_version": "2.9.0",
+  "uharfbuzz_version": "0.57.0",
+  "notes": "Production write_pdf with Latin header followed by Hindi/English paragraph. Multi-paragraph loss also verified by raster inspection; extraction alone is not sufficient to assess shaping."
+}

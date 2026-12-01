@@ -1,0 +1,157 @@
+{
+  "boundary": "Adversarial controlled verdicts against current production validators, not live model accuracy.",
+  "results": [
+    {
+      "id": "R02-semantic-depth",
+      "status": "FAIL",
+      "observed": {
+        "objective": "Teach Lossless Join with a worked decomposition example",
+        "actual_narration": "A candidate key is a minimal superkey.",
+        "accepted_complete": true
+      },
+      "boundary": "Calls production validate_assessments with a deliberately wrong model verdict. No worked example or lossless-join explanation exists."
+    },
+    {
+      "id": "R03-original-scope-omission",
+      "status": "FAIL",
+      "observed": {
+        "identified": 1,
+        "required_by_audit": 11,
+        "unplanned_requirements": [
+          "Functional Dependencies",
+          "Candidate Keys",
+          "1NF",
+          "2NF",
+          "3NF",
+          "BCNF",
+          "Decomposition",
+          "Lossless Join",
+          "Dependency Preservation",
+          "Practical Database Examples"
+        ],
+        "accepted_complete": true
+      },
+      "boundary": "Planner omitted ten requested requirements. Production plan schema/report has no independent expected-scope contract."
+    },
+    {
+      "id": "R04-repeated-explanation",
+      "status": "PASS",
+      "observed": {
+        "identical_explanations": 2,
+        "accepted_complete": false
+      },
+      "boundary": "Different required objectives accept the identical unrelated teaching span; no repetition/depth cross-check."
+    },
+    {
+      "id": "R05-incorrect-definition",
+      "status": "FAIL",
+      "observed": {
+        "claim": "A candidate key is any non-minimal superkey.",
+        "actual_retrieved_evidence": "A candidate key is a minimal superkey.",
+        "verifier_status": "passed",
+        "delivery_span_gate_accepts": true
+      },
+      "boundary": "Controlled incorrect LLM verdict passes real excerpt-presence checks; this demonstrates absent independent entailment, not a measured live model error rate."
+    },
+    {
+      "id": "R06-incorrect-formula",
+      "status": "PASS",
+      "observed": {
+        "claim": "2 + 2 = 5.",
+        "actual_retrieved_evidence": "2 + 2 = 4.",
+        "verifier_status": "passed_with_removals",
+        "delivery_span_gate_accepts": false
+      },
+      "boundary": "Controlled incorrect LLM verdict passes real excerpt-presence checks; this demonstrates absent independent entailment, not a measured live model error rate."
+    },
+    {
+      "id": "C01-invalid-citation",
+      "status": "PASS",
+      "observed": {
+        "delivery_blocked": true
+      },
+      "boundary": "Production excerpt/citation/status safeguards."
+    },
+    {
+      "id": "C02-fabricated-excerpt",
+      "status": "PASS",
+      "observed": {
+        "delivery_blocked": true
+      },
+      "boundary": "Production excerpt/citation/status safeguards."
+    },
+    {
+      "id": "C03-unsupported-claim",
+      "status": "PASS",
+      "observed": {
+        "delivery_blocked": true
+      },
+      "boundary": "Production excerpt/citation/status safeguards."
+    },
+    {
+      "id": "C04-source-attribution",
+      "status": "PASS",
+      "observed": [
+        {
+          "source_id": "src",
+          "title": "Original fixture source",
+          "url": "https://example.edu/audit-fixture",
+          "publisher": "Fixture publisher"
+        }
+      ],
+      "boundary": "Metadata rebuilt from supplied retrieved source records; does not establish real publisher authenticity."
+    },
+    {
+      "id": "R07-nonfactual-span-overblocking",
+      "status": "PASS",
+      "observed": {
+        "greeting_with_valid_factual_claim_rejected": false
+      },
+      "boundary": "Claim extractor explicitly omits greetings, while full-span gate requires their alphanumeric characters to be claims. Safety remains conservative, but normal teacher-style delivery is blocked."
+    },
+    {
+      "id": "C05-missing-planned-subtopic",
+      "status": "PASS",
+      "observed": {
+        "total_subtopics": 1,
+        "covered_subtopics": [],
+        "partially_covered_subtopics": [],
+        "missing_subtopics": [
+          "s1"
+        ],
+        "repeated_subtopics": [],
+        "unsupported_content": [],
+        "excluded_content": [],
+        "citation_coverage": 0,
+        "final_duration_seconds": 60,
+        "complete": false,
+        "render_validated": true
+      },
+      "boundary": "Detects missing planned scope; not scope omitted by planner."
+    },
+    {
+      "id": "C06-explicit-partial",
+      "status": "PASS",
+      "observed": {
+        "complete": false
+      },
+      "boundary": "Blocks partial content when assessor actually labels it partial."
+    },
+    {
+      "id": "C07-task-registration",
+      "status": "PASS",
+      "observed": {
+        "tasks": [
+          "hindi_ai_teacher.assemble_video",
+          "hindi_ai_teacher.dispatch",
+          "hindi_ai_teacher.generate_topic",
+          "hindi_ai_teacher.health_check"
+        ],
+        "task_time_limit": null,
+        "task_soft_time_limit": null,
+        "visibility_timeout": 3600
+      },
+      "boundary": "In-process registry/config only; no Redis worker was started."
+    }
+  ]
+}
