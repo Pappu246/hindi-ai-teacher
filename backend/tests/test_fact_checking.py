@@ -110,7 +110,7 @@ def test_unknown_citation_id_invalidates_citation_accuracy() -> None:
 def test_missing_verdict_fails_closed_and_removes_claim() -> None:
     result = _apply_verdicts(
         SCRIPT,
-        [ExtractedClaim(claim_id="C1", scene_number=1, exact_text="The Earth has two moons.")],
+        [ExtractedClaim(claim_id="C1", scene_number=1, exact_text="Water vapour turns into solid iron after cooling.")],
         [],
         {"src-1": {
             "source_id": "src-1", "title": "Water science", "url": "https://example.edu/water",
@@ -118,7 +118,7 @@ def test_missing_verdict_fails_closed_and_removes_claim() -> None:
         }},
     )
     assert result.needs_more_evidence_count == 1
-    assert "The Earth has two moons." not in result.script["scenes"][0]["narration"]
+    assert "solid iron" not in result.script["scenes"][0]["narration"]
     assert result.status == "needs_review"
 
 
