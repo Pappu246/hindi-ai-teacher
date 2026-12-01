@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 import httpx
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from app.core.config import Settings, get_settings
 
@@ -50,7 +50,7 @@ class GeneratedScript(BaseModel):
     language_policy: LanguagePolicy
     estimated_duration_seconds: int = Field(ge=180, le=300)
     scenes: list[Scene] = Field(min_length=3, max_length=12)
-    citations: list[dict[str, str]] = Field(min_length=1)
+    citations: list[dict[str, str]] = Field(default_factory=list)
     revision_questions: list[RevisionQuestion] = Field(min_length=3, max_length=3)
 
     @model_validator(mode="after")
@@ -144,8 +144,6 @@ def _validate_citations(script: GeneratedScript, evidence_ids: set[str]) -> Gene
         if unknown:
             raise ValueError(f"Scene {scene.scene_number} references unknown citation IDs: {sorted(unknown)}")
         used.update(scene.citation_ids)
-    source_by_id = getattr(script, "_source_by_id", None)
-    # Citation metadata is attached by generate_script after this validation.
     if not used:
         raise ValueError("Generated script must cite retrieved evidence")
     return script
@@ -176,6 +174,8 @@ class ContentGenerationService:
             raise ValueError("Topic must contain at least two non-whitespace characters")
         policy = get_language_policy(education_level)
         evidence, evidence_ids = _prepare_evidence(evidence_sources)
+        if self.settings.content_provider.lower() != "openai":
+            raise ValueError("CONTENT_PROVIDER currently supports only openai")
         if not self.settings.openai_api_key:
             raise RuntimeError("OPENAI_API_KEY is not configured")
 
