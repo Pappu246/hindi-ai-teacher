@@ -142,7 +142,12 @@ def _apply_verdicts(
     supported_count = unsupported_count = needs_count = removed_count = 0
     citation_ids_used: set[str] = set()
 
-    if len(verdict_by_id) != len(verdicts):
+    duplicate_verdict_ids = {
+        verdict.claim_id
+        for verdict in verdicts
+        if sum(1 for item in verdicts if item.claim_id == verdict.claim_id) > 1
+    }
+    if duplicate_verdict_ids:
         issues.append("Duplicate claim verdict IDs returned by verifier")
     for claim in extracted:
         scene = scenes_by_number.get(claim.scene_number)
@@ -152,6 +157,10 @@ def _apply_verdicts(
             status: ClaimStatus = "Needs More Evidence"
             reason = "Claim-to-script alignment failed; scene cannot be safely retained."
             assessments: list[CitationAssessment] = []
+        elif claim.claim_id in duplicate_verdict_ids:
+            status = "Needs More Evidence"
+            reason = "Multiple conflicting verdict records were returned for this claim."
+            assessments = []
         else:
             verdict = verdict_by_id.get(claim.claim_id)
             if verdict is None:
