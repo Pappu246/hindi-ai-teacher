@@ -30,6 +30,10 @@ services:
       RESEARCH_MAX_RESULTS: ${RESEARCH_MAX_RESULTS:-8}
       TAVILY_API_KEY: ${TAVILY_API_KEY:-}
       SERPER_API_KEY: ${SERPER_API_KEY:-}
+      CONTENT_PROVIDER: ${CONTENT_PROVIDER:-openai}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      CONTENT_MODEL: ${CONTENT_MODEL:-gpt-4.1-mini}
     depends_on:
       redis:
         condition: service_healthy
@@ -44,6 +48,10 @@ services:
       RESEARCH_MAX_RESULTS: ${RESEARCH_MAX_RESULTS:-8}
       TAVILY_API_KEY: ${TAVILY_API_KEY:-}
       SERPER_API_KEY: ${SERPER_API_KEY:-}
+      CONTENT_PROVIDER: ${CONTENT_PROVIDER:-openai}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      CONTENT_MODEL: ${CONTENT_MODEL:-gpt-4.1-mini}
     depends_on:
       redis:
         condition: service_healthy
