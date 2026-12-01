@@ -65,6 +65,22 @@ def test_independent_expected_scope_item_without_plan_mapping_is_blocked():
         ScopeReviewService.validate_audit(value["topic"],value["education_level"],value,audit)
 
 
+@pytest.mark.parametrize("field", ["covered_by_subtopic_id", "affected_subtopic_id"])
+@pytest.mark.parametrize("bad_id", ["", " "])
+def test_blank_optional_subtopic_references_are_rejected(field, bad_id):
+    value=make_plan(); audit=audit_for(value)
+    if field == "covered_by_subtopic_id":
+        audit["expected_scope"][0][field]=bad_id
+    else:
+        audit["findings"]=[{
+            "kind":"objective_gap", "severity":"warning",
+            "description":"The objective could be more specific.",
+            field:bad_id,
+        }]
+    with pytest.raises(ScopeValidationError, match="Malformed scope audit"):
+        ScopeReviewService.validate_audit(value["topic"], value["education_level"], value, audit)
+
+
 def test_omitted_core_subtopic_is_blocked():
     value=make_plan(); audit=audit_for(value); audit["complete"]=False
     audit["findings"]=[{"kind":"omitted_subtopic","severity":"blocking",
