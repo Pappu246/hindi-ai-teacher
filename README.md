@@ -42,6 +42,10 @@ Create a Supabase project, run `supabase/migrations/0001_initial_schema.sql` in 
 - Backend: `cd backend && pytest`
 - Frontend: `cd frontend && npm run lint && npm run build`
 
+## Frontend UI
+
+The student dashboard provides topic, class, subject, language, and duration selectors, plus generation progress, video, notes, revision-question, and source sections. See [Frontend UI](docs/frontend-ui.md). The current progress indicator and result areas are explicitly demo/placeholder UI; generation API integration is pending.
+
 ## Security
 `.env*` is ignored except `.env.example`. Use RLS for all user-owned rows, private storage and signed URLs, server-side provider keys, input validation, and rate limits before public launch.
 
