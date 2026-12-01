@@ -31,7 +31,7 @@ class ScopeAudit(StrictModel):
     plan_fingerprint: str = Field(pattern=r"^[a-f0-9]{64}$")
     complete: bool
     summary: str = Field(min_length=12, max_length=1600)
-    expected_scope: list[ExpectedScopeItem] = Field(min_length=1, max_length=40)
+    expected_scope: list[ExpectedScopeItem] = Field(min_length=1, max_length=75)
     findings: list[ScopeFinding] = Field(default_factory=list, max_length=40)
     @model_validator(mode="after")
     def no_blocking_pass(self):
