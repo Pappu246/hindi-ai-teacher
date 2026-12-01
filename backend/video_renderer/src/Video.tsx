@@ -1,6 +1,6 @@
 import React from "react";
 import {
-  AbsoluteFill, Audio, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConfig,
+  AbsoluteFill, Audio, Sequence, interpolate, staticFile, useCurrentFrame,
 } from "remotion";
 
 type RenderScene = {
@@ -27,10 +27,9 @@ const SceneSlide: React.FC<{
   scene: RenderScene; index: number; subtitles: SubtitleCue[]; transitionFrames: number;
 }> = ({scene, index, subtitles, transitionFrames}) => {
   const frame = useCurrentFrame();
-  const {durationInFrames} = useVideoConfig();
-  const fade = Math.min(transitionFrames, Math.floor(durationInFrames / 3));
+  const fade = Math.min(transitionFrames, Math.floor(scene.durationInFrames / 3));
   const opacity = interpolate(
-    frame, [0, fade, Math.max(fade, durationInFrames - fade), durationInFrames],
+    frame, [0, fade, Math.max(fade, scene.durationInFrames - fade), scene.durationInFrames],
     [0, 1, 1, 0], {extrapolateLeft: "clamp", extrapolateRight: "clamp"},
   );
   const activeSubtitle = subtitles.find((cue) => frame >= cue.startFrame && frame < cue.endFrame);
