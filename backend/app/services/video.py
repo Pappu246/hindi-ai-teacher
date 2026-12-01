@@ -23,6 +23,8 @@ TRANSITION_FRAMES = 12
 
 
 def _safe_storage_path(job_id: str, value: str, *, kind: str) -> str:
+    if not re.fullmatch(r"[A-Za-z0-9._/-]+", value):
+        raise ValueError("Storage object path contains unsupported characters")
     path = PurePosixPath(value)
     if path.is_absolute() or ".." in path.parts or not path.parts:
         raise ValueError("Unsafe Storage object path")
