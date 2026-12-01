@@ -1,3 +1,4 @@
+import json
 import logging
 from collections.abc import AsyncIterator
 
@@ -6,6 +7,12 @@ import asyncpg
 from app.core.config import get_settings
 
 logger = logging.getLogger(__name__)
+
+
+async def _configure_connection(connection: asyncpg.Connection) -> None:
+    # asyncpg returns JSON/JSONB as strings unless codecs are registered.
+    await connection.set_type_codec("json", encoder=json.dumps, decoder=json.loads, schema="pg_catalog")
+    await connection.set_type_codec("jsonb", encoder=json.dumps, decoder=json.loads, schema="pg_catalog")
 
 
 class DatabaseUnavailable(RuntimeError):
@@ -27,6 +34,7 @@ class Database:
             max_size=10,
             command_timeout=15,
             ssl="require",
+            init=_configure_connection,
         )
         logger.info("Connected to Supabase PostgreSQL")
 
