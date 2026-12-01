@@ -52,7 +52,7 @@ services:
 
   worker:
     build: ./backend
-    command: ["celery", "-A", "app.tasks.celery_app:celery_app", "worker", "--loglevel=INFO"]
+    command: ["celery", "-A", "app.tasks.celery_app:celery_app", "worker", "--loglevel=INFO", "--concurrency=${VIDEO_WORKER_CONCURRENCY:-1}"]
     environment:
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       SUPABASE_URL: ${SUPABASE_URL:-}
