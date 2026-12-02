@@ -27,8 +27,8 @@ def audit_for(plan):
         "plan_fingerprint":ScopeReviewService.fingerprint_plan(plan["topic"],plan["education_level"],plan),
         "complete":True,"summary":"All essential scope elements are represented.",
         "expected_scope":[
-            {"title":"Algorithm overview","rationale":"Learners need the core sorted-data search mechanism.","covered_by_subtopic_id":"overview"},
-            {"title":"Search procedure","rationale":"Learners need to apply the iterative search procedure.","covered_by_subtopic_id":"procedure"},
+            {"title":"Algorithm overview","rationale":"Learners need the core sorted-data search mechanism.","covered_by_subtopic_id":"overview","covered_by_objective_ids":["overview_obj"]},
+            {"title":"Search procedure","rationale":"Learners need to apply the iterative search procedure.","covered_by_subtopic_id":"procedure","covered_by_objective_ids":["steps_obj"]},
         ],
         "findings":[]}
 
@@ -86,10 +86,47 @@ def test_independent_expected_scope_item_without_plan_mapping_is_blocked():
     audit["expected_scope"].append({
         "title":"Time complexity",
         "rationale":"Learners at this level should analyze the algorithm's comparison growth.",
-        "covered_by_subtopic_id":None,
+        "covered_by_subtopic_id":None,"covered_by_objective_ids":[],
     })
     with pytest.raises(ScopeValidationError,match="not covered by a planned subtopic"):
         ScopeReviewService.validate_audit(value["topic"],value["education_level"],value,audit)
+
+
+def test_scope_requirement_must_map_to_specific_objective():
+    value = make_plan()
+    audit = audit_for(value)
+    audit["expected_scope"][0]["covered_by_objective_ids"] = []
+    with pytest.raises(ScopeValidationError, match="at least one learning objective"):
+        ScopeReviewService.validate_audit(value["topic"], value["education_level"], value, audit)
+
+
+def test_hallucinated_objective_mapping_is_rejected():
+    value = make_plan()
+    audit = audit_for(value)
+    audit["expected_scope"][0]["covered_by_objective_ids"] = ["invented_objective"]
+    with pytest.raises(ScopeValidationError, match="hallucinated objective"):
+        ScopeReviewService.validate_audit(value["topic"], value["education_level"], value, audit)
+
+
+def test_objective_from_another_subtopic_cannot_be_claimed():
+    value = make_plan()
+    audit = audit_for(value)
+    audit["expected_scope"][0]["covered_by_objective_ids"] = ["steps_obj"]
+    with pytest.raises(ScopeValidationError, match="does not belong to the mapped subtopic"):
+        ScopeReviewService.validate_audit(value["topic"], value["education_level"], value, audit)
+
+
+def test_unmapped_requirement_cannot_claim_objective_coverage():
+    value = make_plan()
+    audit = audit_for(value)
+    audit["expected_scope"].append({
+        "title": "Time complexity",
+        "rationale": "Learners should analyze the growth in comparisons.",
+        "covered_by_subtopic_id": None,
+        "covered_by_objective_ids": ["overview_obj"],
+    })
+    with pytest.raises(ScopeValidationError, match="Unmapped scope item cannot claim"):
+        ScopeReviewService.validate_audit(value["topic"], value["education_level"], value, audit)
 
 
 def test_audit_must_account_for_every_planned_subtopic():
@@ -200,7 +237,7 @@ async def test_review_prompt_builds_independent_outline_and_blocks_unmapped_requ
     response_audit["expected_scope"].append({
         "title":"Time complexity",
         "rationale":"Students should analyze how comparisons grow with input size.",
-        "covered_by_subtopic_id":None,
+        "covered_by_subtopic_id":None,"covered_by_objective_ids":[],
     })
 
     def handle(request):
