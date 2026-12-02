@@ -424,3 +424,122 @@ async def test_syllabus_context_is_forwarded_as_untrusted_reviewer_input():
         "Binary Search", "class_11_12", value, scope_context=context
     )
     assert result["complete"] is True
+
+
+# Cross-subject contract matrix: these are structural fixtures, not claims that
+# a mocked reviewer can establish semantic completeness for real curricula.
+@pytest.mark.parametrize(
+    "topic,level,subtopic_title,objective_kind,objective_description,requirement",
+    [
+        (
+            "Quadratic Equations", "class_9_10", "Solving by factorisation",
+            "steps", "Solve a quadratic equation by factorising its expression",
+            "Factorise the quadratic expression and derive its roots",
+        ),
+        (
+            "Photosynthesis", "class_6_8", "Light-dependent reactions",
+            "concept", "Explain how light energy is converted during photosynthesis",
+            "Describe the role of light in the photosynthesis process",
+        ),
+        (
+            "French Revolution", "class_11_12", "Causes and context",
+            "concept", "Explain the social and economic causes of the revolution",
+            "Explain the key social and economic causes",
+        ),
+        (
+            "Binary Search Tree", "btech", "Insertion implementation",
+            "code", "Implement insertion while preserving binary search tree ordering",
+            "Demonstrate insertion and preservation of the BST ordering property",
+        ),
+        (
+            "Gradient Descent", "btech", "Parameter update",
+            "derivation", "Derive the parameter update using the loss gradient",
+            "Derive and interpret the gradient-based parameter update",
+        ),
+        (
+            "Ohm's Law", "class_9_10", "Circuit calculations",
+            "formula", "Apply the voltage current resistance relationship to a circuit",
+            "Use the voltage current resistance formula in a circuit calculation",
+        ),
+        (
+            "First Aid: Minor Burns", "class_11_12", "Immediate response",
+            "steps", "Apply safe immediate first-aid steps for a minor thermal burn",
+            "Sequence appropriate immediate first-aid actions for a minor burn",
+        ),
+    ],
+)
+def test_scope_contract_is_subject_neutral_across_learning_domains(
+    topic, level, subtopic_title, objective_kind, objective_description, requirement
+):
+    plan = {
+        "topic": topic,
+        "education_level": level,
+        "scope": f"Teach {topic} at the requested learner level with relevant outcomes",
+        "subtopics": [{
+            "id": "core",
+            "title": subtopic_title,
+            "research_queries": [f"{topic} {subtopic_title}"],
+            "objectives": [{
+                "id": "core_objective",
+                "kind": objective_kind,
+                "description": objective_description,
+            }],
+        }],
+        "exclusions": [],
+    }
+    audit = {
+        "topic": topic,
+        "education_level": level,
+        "plan_fingerprint": ScopeReviewService.fingerprint_plan(topic, level, plan),
+        "complete": True,
+        "summary": f"The {topic} learning outcome is structurally represented.",
+        "expected_scope": [{
+            "title": requirement,
+            "rationale": "This requirement is a necessary part of the requested topic at this level.",
+            "covered_by_subtopic_id": "core",
+            "covered_by_objective_ids": ["core_objective"],
+        }],
+        "findings": [],
+    }
+
+    validated_plan = ScopeReviewService.validate_plan(topic, level, plan)
+    validated_audit = ScopeReviewService.validate_audit(topic, level, plan, audit)
+
+    assert validated_plan.subtopics[0].objectives[0].kind == objective_kind
+    assert validated_audit["expected_scope"][0]["covered_by_objective_ids"] == [
+        "core_objective"
+    ]
+
+
+@pytest.mark.parametrize(
+    "objective_kind,description",
+    [
+        ("formula", "Apply the relevant formula to calculate an unknown quantity"),
+        ("derivation", "Derive the update rule from the stated mathematical expression"),
+        ("code", "Implement the required operation and explain its behavior"),
+        ("steps", "Perform the procedure in the correct sequence"),
+        ("application", "Apply the concept to a realistic problem scenario"),
+    ],
+)
+def test_non_definition_objectives_are_valid_teachable_cores(objective_kind, description):
+    plan = {
+        "topic": "Applied problem solving",
+        "education_level": "btech",
+        "scope": "Teach the requested applied problem-solving topic and outcomes",
+        "subtopics": [{
+            "id": "applied_core",
+            "title": "Applied method",
+            "research_queries": ["applied problem solving method"],
+            "objectives": [{
+                "id": "applied_objective",
+                "kind": objective_kind,
+                "description": description,
+            }],
+        }],
+        "exclusions": [],
+    }
+
+    parsed = ScopeReviewService.validate_plan(
+        "Applied problem solving", "btech", plan
+    )
+    assert parsed.subtopics[0].objectives[0].kind == objective_kind
