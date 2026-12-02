@@ -8,7 +8,7 @@ from typing import Any, Awaitable, Callable
 from app.services.content import ContentGenerationService
 from app.services.arithmetic import numeric_equality_issue
 from app.services.coverage import CoverageService, coverage_report
-from app.services.scope_review import ScopeReviewService, ScopeValidationError
+from app.services.scope_review import ScopeReviewService
 from app.services.fact_checking import FactCheckingService
 from app.services.research import ResearchService
 from app.services.tts import SarvamTTSService
@@ -116,7 +116,7 @@ class Pipeline:
                 "plan": plan, "scope_audit_error": error[:1600], "scope_gate": "blocked",
             })
             raise NeedsReview(
-                f"Topic scope validation could not be completed: {error}"
+                f"Independent topic scope validation failed: {error}"
             ) from exc
         await self.store.progress("planning", {
             "plan": plan, "scope_audit": audit, "scope_gate": "passed",
