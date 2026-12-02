@@ -123,6 +123,17 @@ class ScopeReviewService:
         normalized_titles = [_normalize_scope_title(item.title) for item in parsed.expected_scope]
         if any(not title for title in normalized_titles) or len(normalized_titles) != len(set(normalized_titles)):
             raise ScopeValidationError("Scope audit contains empty or duplicate expected-scope titles")
+        # A single broad objective must not be reused to self-certify several
+        # distinct checklist requirements (for example, every normalization form).
+        objective_owners: dict[str, str] = {}
+        for item in parsed.expected_scope:
+            for objective_id in item.covered_by_objective_ids:
+                previous_title = objective_owners.setdefault(objective_id, item.title)
+                if previous_title != item.title:
+                    raise ScopeValidationError(
+                        "A learning objective cannot be reused to cover distinct expected-scope requirements: "
+                        + objective_id
+                    )
         mapped_ids = {
             item.covered_by_subtopic_id for item in parsed.expected_scope
             if item.covered_by_subtopic_id is not None
