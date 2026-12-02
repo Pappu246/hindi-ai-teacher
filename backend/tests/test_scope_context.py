@@ -381,3 +381,97 @@ async def test_create_topic_persists_scope_context_as_jsonb(monkeypatch):
     assert "scope_context" in pool.query
     assert "$5::jsonb" in pool.query
     assert json.loads(pool.args[4]) == payload.scope_context.model_dump()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "failure,expected_exception",
+    [
+        ("timeout", "transport"),
+        ("rate_limit", "status"),
+        ("server_error", "status"),
+    ],
+)
+async def test_scope_reviewer_preserves_retryable_provider_failures(failure, expected_exception):
+    import httpx
+
+    from app.core.config import Settings
+    from app.services.fact_checking import FactCheckingService
+    from app.services.scope_review import ScopeReviewService
+
+    plan = {
+        "topic": "Graph Theory",
+        "education_level": "graduation",
+        "scope": "Teach core graph theory concepts and representations.",
+        "subtopics": [{
+            "id": "graphs",
+            "title": "Graph representations",
+            "research_queries": ["graph representations adjacency matrix list"],
+            "objectives": [{
+                "id": "representations",
+                "kind": "concept",
+                "description": "Represent graphs using adjacency lists and matrices",
+            }],
+        }],
+        "exclusions": [],
+    }
+
+    def fail(request):
+        if failure == "timeout":
+            raise httpx.ReadTimeout("temporary provider timeout", request=request)
+        status = 429 if failure == "rate_limit" else 503
+        return httpx.Response(status, request=request)
+
+    settings = Settings(
+        content_provider="openai",
+        openai_api_key="test-only-not-a-real-key",
+        openai_base_url="https://mock-provider.invalid/v1",
+        content_model="test-model",
+    )
+    model = FactCheckingService(settings=settings, transport=httpx.MockTransport(fail))
+    reviewer = ScopeReviewService(model=model)
+
+    expected = httpx.TransportError if expected_exception == "transport" else httpx.HTTPStatusError
+    with pytest.raises(expected):
+        await reviewer.review("Graph Theory", "graduation", plan)
+
+
+@pytest.mark.asyncio
+async def test_scope_reviewer_keeps_permanent_provider_http_errors_fail_closed():
+    import httpx
+
+    from app.core.config import Settings
+    from app.services.fact_checking import FactCheckingService
+    from app.services.scope_review import ScopeReviewService, ScopeValidationError
+
+    plan = {
+        "topic": "Graph Theory",
+        "education_level": "graduation",
+        "scope": "Teach core graph theory concepts and representations.",
+        "subtopics": [{
+            "id": "graphs",
+            "title": "Graph representations",
+            "research_queries": ["graph representations adjacency matrix list"],
+            "objectives": [{
+                "id": "representations",
+                "kind": "concept",
+                "description": "Represent graphs using adjacency lists and matrices",
+            }],
+        }],
+        "exclusions": [],
+    }
+
+    def fail(request):
+        return httpx.Response(400, request=request)
+
+    settings = Settings(
+        content_provider="openai",
+        openai_api_key="test-only-not-a-real-key",
+        openai_base_url="https://mock-provider.invalid/v1",
+        content_model="test-model",
+    )
+    model = FactCheckingService(settings=settings, transport=httpx.MockTransport(fail))
+    reviewer = ScopeReviewService(model=model)
+
+    with pytest.raises(ScopeValidationError, match="manual review"):
+        await reviewer.review("Graph Theory", "graduation", plan)

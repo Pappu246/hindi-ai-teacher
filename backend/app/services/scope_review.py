@@ -213,6 +213,18 @@ class ScopeReviewService:
             })
         except ScopeValidationError:
             raise
+        except httpx.TransportError:
+            # Preserve network/time-out failures so the Celery task can retry them.
+            raise
+        except httpx.HTTPStatusError as exc:
+            # Retry rate limits and transient server failures; treat permanent 4xx
+            # responses as a fail-closed review outcome instead of retrying forever.
+            status = exc.response.status_code
+            if status in {408, 429} or 500 <= status < 600:
+                raise
+            raise ScopeValidationError(
+                "Independent scope reviewer failed; manual review is required"
+            ) from exc
         except Exception as exc:
             raise ScopeValidationError(
                 "Independent scope reviewer failed; manual review is required"

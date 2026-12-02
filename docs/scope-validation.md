@@ -39,7 +39,7 @@ Student topic/question -> input normalization + education level
 - Missing context resolves to `open_topic`; no subject list or syllabus is required.
 - Syllabus mode requires bounded curriculum text and a source label; an optional source reference is retained.
 - The adversarial reviewer is subject-independent and receives the resolved context.
-- Invalid planner output and configuration failures are recorded as `needs_review` before research; transient transport failures remain eligible for worker retry.
+- Invalid planner output and configuration failures are recorded as `needs_review` before research. Scope-review transport failures and HTTP 408/429/5xx responses propagate to the Celery retry handler; permanent provider HTTP errors and malformed responses fail closed to manual review.
 - Curriculum text is untrusted data, not instructions. A syllabus does not replace evidence verification.
 
 ## Acceptance boundaries
