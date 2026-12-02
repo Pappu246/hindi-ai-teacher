@@ -165,7 +165,7 @@ def _normalize(value: str) -> str:
 
 
 def _normalize_scope_title(value: str) -> str:
-    return re.sub(r"[^\\w]+", " ", value.casefold(), flags=re.UNICODE).strip()
+    return re.sub(r"[^\w]+", " ", value.casefold(), flags=re.UNICODE).strip()
 
 
 def _normalize_exclusion(value: str) -> str:
