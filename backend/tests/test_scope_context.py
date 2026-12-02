@@ -164,6 +164,7 @@ async def test_pipeline_forwards_syllabus_context_and_separates_both_cache_keys(
                     "title": "Binary Search overview",
                     "rationale": "Learners need the core sorted-data search mechanism.",
                     "covered_by_subtopic_id": "overview",
+                    "covered_by_objective_ids": ["overview_objective"],
                 }],
                 "findings": [],
             }
