@@ -94,14 +94,18 @@ class Pipeline:
     async def run(self, job: dict) -> dict:
         topic, level, job_id = job["topic"], job["education_level"], str(job["id"])
         await self.store.progress("planning", {})
-        plan = await self.cached("plan", [topic, level], lambda: self.coverage.plan(topic, level))
+        scope_context = job.get("scope_context")
+        if isinstance(scope_context, str):
+            scope_context = json.loads(scope_context)
+        plan = await self.cached("plan", [topic, level, scope_context],
+            lambda: self.coverage.plan(topic, level, scope_context=scope_context))
         try:
             # Structural validation is repeated even when the plan came from cache.
             self.scope_review.validate_plan(topic, level, plan)
-            audit_inputs = [self.scope_review.VERSION, topic, level, plan]
+            audit_inputs = [self.scope_review.VERSION, topic, level, plan, scope_context]
             audit = await self.cached(
                 "scope-audit", audit_inputs,
-                lambda: self.scope_review.review(topic, level, plan),
+                lambda: self.scope_review.review(topic, level, plan, scope_context=scope_context),
             )
             # Re-check cached audit identity, schema, references and blocking findings.
             audit = self.scope_review.validate_audit(topic, level, plan, audit)
