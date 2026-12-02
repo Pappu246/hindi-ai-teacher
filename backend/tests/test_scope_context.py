@@ -63,3 +63,123 @@ def test_topic_create_rejects_missing_syllabus_text():
     with pytest.raises(ValidationError):
         TopicCreate(topic='Graph Theory', education_level='graduation',
                     scope_context={'mode': 'syllabus_aligned'})
+
+
+@pytest.mark.asyncio
+async def test_pipeline_forwards_syllabus_context_and_separates_both_cache_keys():
+    from uuid import uuid4
+    from app.services.pipeline import Pipeline, NeedsReview
+    from app.services.scope_review import ScopeReviewService
+
+    class Store:
+        def __init__(self):
+            self.values = {}
+
+        async def check_cancelled(self):
+            return None
+
+        async def get(self, key):
+            return self.values.get(key)
+
+        async def put(self, key, value):
+            self.values[key] = value
+
+        async def replace(self, key, value):
+            self.values[key] = value
+
+        async def progress(self, stage, details):
+            return None
+
+    plan = {
+        "topic": "Binary Search",
+        "education_level": "class_11_12",
+        "scope": "Teach the core binary search learning scope.",
+        "subtopics": [{
+            "id": "overview",
+            "title": "Binary Search overview",
+            "research_queries": ["binary search overview"],
+            "objectives": [{
+                "id": "overview_objective",
+                "kind": "concept",
+                "description": "Explain how binary search halves a sorted search interval",
+            }],
+        }],
+        "exclusions": [],
+    }
+
+    class Planner:
+        def __init__(self):
+            self.contexts = []
+
+        async def plan(self, topic, level, *, scope_context=None):
+            self.contexts.append(scope_context)
+            return plan
+
+    class Reviewer:
+        VERSION = ScopeReviewService.VERSION
+
+        def __init__(self):
+            self.contexts = []
+
+        def validate_plan(self, topic, level, value):
+            return ScopeReviewService.validate_plan(topic, level, value)
+
+        def validate_audit(self, topic, level, value, audit):
+            return ScopeReviewService.validate_audit(topic, level, value, audit)
+
+        async def review(self, topic, level, value, scope_context=None):
+            self.contexts.append(scope_context)
+            return {
+                "topic": topic,
+                "education_level": level,
+                "plan_fingerprint": ScopeReviewService.fingerprint_plan(topic, level, value),
+                "complete": True,
+                "summary": "The test fixture represents its declared learning scope.",
+                "expected_scope": [{
+                    "title": "Binary Search overview",
+                    "rationale": "Learners need the core sorted-data search mechanism.",
+                    "covered_by_subtopic_id": "overview",
+                }],
+                "findings": [],
+            }
+
+    class NoResearch:
+        async def search(self, query, level):
+            return []
+
+    context_a = ScopeContext(
+        mode="syllabus_aligned",
+        curriculum_text="Unit 2 covers binary search concepts and its iterative search procedure.",
+        curriculum_source_label="Test curriculum A",
+        curriculum_source_ref="test://curriculum-a",
+    ).model_dump()
+    context_b = ScopeContext(
+        mode="syllabus_aligned",
+        curriculum_text="Unit 4 covers binary search complexity, worked examples and limitations.",
+        curriculum_source_label="Test curriculum B",
+        curriculum_source_ref="test://curriculum-b",
+    ).model_dump()
+
+    planner = Planner()
+    reviewer = Reviewer()
+    worker = Pipeline(
+        Store(),
+        coverage=planner,
+        scope_review=reviewer,
+        research=NoResearch(),
+    )
+    job_id = str(uuid4())
+
+    for context in (context_a, context_b):
+        with pytest.raises(NeedsReview, match="No trusted evidence"):
+            await worker.run({
+                "id": job_id,
+                "topic": "Binary Search",
+                "education_level": "class_11_12",
+                "scope_context": context,
+            })
+
+    # Distinct curriculum contexts must reach both models and must not reuse
+    # a plan or adversarial audit cached for a different curriculum.
+    assert planner.contexts == [context_a, context_b]
+    assert reviewer.contexts == [context_a, context_b]
