@@ -269,6 +269,64 @@ async def test_invalid_persisted_scope_context_blocks_before_planning(scope_cont
     )
 
 @pytest.mark.asyncio
+async def test_invalid_generated_scope_plan_is_recorded_as_needs_review_before_research():
+    from uuid import uuid4
+
+    from app.services.pipeline import NeedsReview, Pipeline
+
+    class Store:
+        def __init__(self):
+            self.events = []
+
+        async def check_cancelled(self):
+            return None
+
+        async def get(self, key):
+            return None
+
+        async def put(self, key, value):
+            raise AssertionError("An invalid plan must not be cached")
+
+        async def progress(self, stage, details):
+            self.events.append((stage, details))
+
+    class InvalidPlanner:
+        def __init__(self):
+            self.calls = 0
+
+        async def plan(self, topic, level, *, scope_context=None):
+            self.calls += 1
+            raise ValueError("Planner returned a mismatched topic")
+
+    class Research:
+        def __init__(self):
+            self.calls = 0
+
+        async def search(self, query, level):
+            self.calls += 1
+            return []
+
+    store, planner, research = Store(), InvalidPlanner(), Research()
+    worker = Pipeline(store, coverage=planner, research=research)
+
+    with pytest.raises(NeedsReview, match="Topic scope planning failed"):
+        await worker.run({
+            "id": str(uuid4()),
+            "topic": "Graph Theory",
+            "education_level": "graduation",
+        })
+
+    assert planner.calls == 1
+    assert research.calls == 0
+    assert any(
+        stage == "needs_review"
+        and details.get("scope_gate") == "blocked"
+        and "scope_plan_error" in details
+        for stage, details in store.events
+    )
+
+
+@pytest.mark.asyncio
 async def test_create_topic_persists_scope_context_as_jsonb(monkeypatch):
     import json
     import sys

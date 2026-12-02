@@ -108,8 +108,17 @@ class Pipeline:
                 "scope_context_error": error[:1600], "scope_gate": "blocked",
             })
             raise NeedsReview(f"Invalid topic scope context: {error}") from exc
-        plan = await self.cached("plan", [topic, level, scope_context],
-            lambda: self.coverage.plan(topic, level, scope_context=scope_context))
+        try:
+            plan = await self.cached("plan", [topic, level, scope_context],
+                lambda: self.coverage.plan(topic, level, scope_context=scope_context))
+        except (ValueError, RuntimeError) as exc:
+            # Invalid planner output or configuration must stop before research.
+            # Transport exceptions are deliberately not swallowed so Celery can retry them.
+            error = f"{type(exc).__name__}: {exc}"
+            await self.store.progress("needs_review", {
+                "scope_plan_error": error[:1600], "scope_gate": "blocked",
+            })
+            raise NeedsReview(f"Topic scope planning failed: {error}") from exc
         try:
             # Structural validation is repeated even when the plan came from cache.
             self.scope_review.validate_plan(topic, level, plan)
