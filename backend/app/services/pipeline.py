@@ -109,11 +109,15 @@ class Pipeline:
             )
             # Re-check cached audit identity, schema, references and blocking findings.
             audit = self.scope_review.validate_audit(topic, level, plan, audit)
-        except ScopeValidationError as exc:
+        except Exception as exc:
+            # Reviewer/provider/configuration failures must fail closed before research.
+            error = f"{type(exc).__name__}: {exc}"
             await self.store.progress("needs_review", {
-                "plan": plan, "scope_audit_error": str(exc), "scope_gate": "blocked",
+                "plan": plan, "scope_audit_error": error[:1600], "scope_gate": "blocked",
             })
-            raise NeedsReview(f"Independent topic scope validation failed: {exc}") from exc
+            raise NeedsReview(
+                f"Topic scope validation could not be completed: {error}"
+            ) from exc
         await self.store.progress("planning", {
             "plan": plan, "scope_audit": audit, "scope_gate": "passed",
         })
