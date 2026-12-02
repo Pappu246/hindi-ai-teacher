@@ -239,14 +239,14 @@ class Store:
     async def progress(self,stage,details): self.events.append((stage,deepcopy(details)))
 
 class Planner:
-    async def plan(self,topic,level): return make_plan()
+    async def plan(self,topic,level,*,scope_context=None): return make_plan()
 
 class Reviewer:
     VERSION=ScopeReviewService.VERSION
     def __init__(self,blocked=False): self.calls=0; self.blocked=blocked
     def validate_plan(self,topic,level,value): return ScopeReviewService.validate_plan(topic,level,value)
     def validate_audit(self,topic,level,value,audit): return ScopeReviewService.validate_audit(topic,level,value,audit)
-    async def review(self,topic,level,value):
+    async def review(self,topic,level,value,scope_context=None):
         self.calls+=1; result=audit_for(value)
         if self.blocked:
             result["complete"]=False
@@ -288,8 +288,8 @@ async def test_provider_failure_is_persisted_as_needs_review_before_research():
 @pytest.mark.asyncio
 async def test_cached_plan_and_valid_audit_are_reused_without_reviewer_call():
     store=Store(); value=make_plan(); reviewer=Reviewer()
-    await store.put("v1/plan/"+fingerprint(["Binary Search","class_11_12"]),value)
-    key="v1/scope-audit/"+fingerprint([ScopeReviewService.VERSION,"Binary Search","class_11_12",value])
+    await store.put("v1/plan/"+fingerprint(["Binary Search","class_11_12",None]),value)
+    key="v1/scope-audit/"+fingerprint([ScopeReviewService.VERSION,"Binary Search","class_11_12",value,None])
     await store.put(key,audit_for(value))
     worker=Pipeline(store,coverage=Planner(),scope_review=reviewer,research=NoResearch())
     with pytest.raises(NeedsReview,match="No trusted evidence"):
@@ -307,7 +307,7 @@ async def test_cached_invalid_scope_audit_is_blocked_before_research():
     invalid_audit = audit_for(value)
     invalid_audit["expected_scope"][0]["covered_by_subtopic_id"] = "invented"
     audit_key = "v1/scope-audit/" + fingerprint([
-        ScopeReviewService.VERSION, "Binary Search", "class_11_12", value
+        ScopeReviewService.VERSION, "Binary Search", "class_11_12", value, None
     ])
     await store.put(audit_key, invalid_audit)
 
