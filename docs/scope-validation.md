@@ -46,7 +46,7 @@ Student topic/question -> input normalization + education level
 - A general-purpose platform cannot promise every conceivable topic is supported. It must generate only a scope supported by evidence or explain why it cannot safely proceed.
 - An LLM-generated checklist is not independent proof of completeness. Open-topic mode needs cross-source research, explicit uncertainty, and adversarial omission tests across diverse subject families.
 - Syllabus mode needs tests showing alignment is respected without treating uploaded text as factual proof.
-- Each expected scope requirement must map to one or more concrete learning-objective IDs, and every mapped objective must belong to the declared subtopic. Hallucinated IDs, cross-subtopic mappings, empty objective mappings, and objective claims on an unmapped requirement are rejected structurally.
+- Each expected scope requirement must map to one or more concrete learning-objective IDs, and every mapped objective must belong to the declared subtopic. The audit must also account for every objective in the proposed plan; an objective omitted from the independent checklist blocks the audit. Hallucinated IDs, cross-subtopic mappings, empty objective mappings, and objective claims on an unmapped requirement are rejected structurally.
 - Objective-level mapping narrows coarse subtopic credit but still cannot prove semantic adequacy: the reviewer is an LLM and may make correlated or incorrect judgements. Semantic adequacy and final artifact teaching depth remain separate acceptance checks.
 - Live provider-backed acceptance, teacher review for representative topics, and actual artifact inspection remain required before release.
 
