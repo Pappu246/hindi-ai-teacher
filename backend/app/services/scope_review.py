@@ -8,6 +8,8 @@ from app.services.content import get_language_policy
 from app.services.coverage import TopicPlan
 from app.services.fact_checking import FactCheckingService
 
+MAX_SCOPE_ITEMS = 75
+
 class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
@@ -31,7 +33,7 @@ class ScopeAudit(StrictModel):
     plan_fingerprint: str = Field(pattern=r"^[a-f0-9]{64}$")
     complete: bool
     summary: str = Field(min_length=12, max_length=1600)
-    expected_scope: list[ExpectedScopeItem] = Field(min_length=1, max_length=75)
+    expected_scope: list[ExpectedScopeItem] = Field(min_length=1, max_length=MAX_SCOPE_ITEMS)
     findings: list[ScopeFinding] = Field(default_factory=list, max_length=40)
     @model_validator(mode="after")
     def no_blocking_pass(self):
@@ -62,6 +64,10 @@ class ScopeReviewService:
             raise ScopeValidationError(f"Malformed topic plan: {exc}") from exc
         if parsed.topic != topic or parsed.education_level != level:
             raise ScopeValidationError("Planner changed the requested topic or education level")
+        if len(parsed.subtopics) > MAX_SCOPE_ITEMS:
+            raise ScopeValidationError(
+                f"Topic plan exceeds the R03 limit of {MAX_SCOPE_ITEMS} subtopics"
+            )
         protected = [topic, *(item.title for item in parsed.subtopics)]
         for exclusion in parsed.exclusions:
             normalized = _normalize_exclusion(exclusion)
@@ -180,4 +186,8 @@ def _normalize_exclusion(value: str) -> str:
         if normalized.startswith(prefix):
             normalized = normalized[len(prefix):].strip()
             break
-    return re.sub(r"^(?:the|a|an|all of)\s+", "", normalized)
+    while True:
+        stripped = re.sub(r"^(?:all of|the|a|an)\s+", "", normalized)
+        if stripped == normalized:
+            return normalized
+        normalized = stripped
