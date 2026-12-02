@@ -46,7 +46,7 @@ class FakeProviders:
         self.count, self.seconds = count, seconds
         self.calls = {k: 0 for k in ['plan','research','content','facts','assess','tts','video','notes']}
         self.repair, self.render_missing = repair, render_missing
-    async def plan(self, topic, level):
+    async def plan(self, topic, level, *, scope_context=None):
         self.calls['plan'] += 1
         return {"topic": topic, "education_level": level, "scope": "Full relevant conceptual scope", "subtopics": [subtopic(i) for i in range(self.count)], "exclusions": []}
     async def search(self, query, level):
@@ -88,7 +88,7 @@ class FakeScopeReview:
         return ScopeReviewService.validate_plan(topic, level, plan)
     def validate_audit(self, topic, level, plan, audit):
         return ScopeReviewService.validate_audit(topic, level, plan, audit)
-    async def review(self, topic, level, plan):
+    async def review(self, topic, level, plan, scope_context=None):
         return {
             "topic": topic, "education_level": level,
             "plan_fingerprint": ScopeReviewService.fingerprint_plan(topic, level, plan),
