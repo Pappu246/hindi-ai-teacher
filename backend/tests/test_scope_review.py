@@ -36,11 +36,35 @@ def test_procedural_objective_does_not_require_definition():
     assert ScopeReviewService.validate_plan(value["topic"],value["education_level"],value)
     assert value["subtopics"][1]["objectives"][0]["kind"]=="steps"
 
+
+@pytest.mark.parametrize("subtopic_count,accepted", [(75, True), (76, False)])
+def test_plan_limit_matches_scope_audit_capacity(subtopic_count, accepted):
+    value = make_plan()
+    for index in range(2, subtopic_count):
+        value["subtopics"].append({
+            "id": f"subtopic_{index}",
+            "title": f"Additional topic {index}",
+            "research_queries": [f"Binary Search additional topic {index}"],
+            "objectives": [{
+                "id": f"objective_{index}",
+                "kind": "concept",
+                "description": "Explain this additional learning concept clearly",
+            }],
+        })
+    if accepted:
+        assert len(ScopeReviewService.validate_plan(
+            value["topic"], value["education_level"], value
+        ).subtopics) == 75
+    else:
+        with pytest.raises(ScopeValidationError, match="R03 limit of 75 subtopics"):
+            ScopeReviewService.validate_plan(value["topic"], value["education_level"], value)
+
 @pytest.mark.parametrize("exclusion",[
     "Binary Search", "Search procedure", "Algorithm overview",
     "Exclude the Search procedure", "Do not cover Binary Search",
     "Do not include Binary Search", "Don't include Search procedure",
     "Dont include Algorithm overview", "Do not teach Search procedure",
+    "Do not include all of the Binary Search", "Don't include all of the Search procedure",
 ])
 def test_required_topic_cannot_be_hidden_in_exclusions(exclusion):
     value=make_plan(); value["exclusions"]=[exclusion]
