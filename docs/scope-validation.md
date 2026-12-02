@@ -8,6 +8,8 @@ The audit is stored in the existing pipeline checkpoint store and copied into jo
 ## Deterministic checks
 The gate enforces the strict existing topic-plan schema, strict audit field types with unknown fields forbidden, exact topic and education-level identity, unique IDs, non-empty research queries, usable objectives, and normalized exact-title exclusion contradictions (including explicit exclusion prefixes). It deliberately avoids broad substring matching because benign exclusions such as "advanced implementation optimizations for binary search" must not be rejected merely for mentioning the topic.
 
+R03 currently supports at most 75 planned subtopics and 75 expected-scope items. Because every planned subtopic must be represented in the audit, a plan above this limit is rejected before the reviewer API call. Increase the shared limit and its boundary tests together if larger curricula are required; this is a scope-review capacity limit, not a lesson-duration or scene-count limit.
+
 Procedural and application-focused topics may use steps, application, code, examples, formulas, or derivations as their teachable core. A definition objective is not mandatory when inappropriate.
 
 ## Adversarial review
