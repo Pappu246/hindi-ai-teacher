@@ -67,6 +67,28 @@ def test_independent_expected_scope_item_without_plan_mapping_is_blocked():
         ScopeReviewService.validate_audit(value["topic"],value["education_level"],value,audit)
 
 
+def test_audit_must_account_for_every_planned_subtopic():
+    value = make_plan()
+    audit = audit_for(value)
+    audit["expected_scope"] = audit["expected_scope"][:1]
+    with pytest.raises(ScopeValidationError, match="does not account for every planned subtopic"):
+        ScopeReviewService.validate_audit(
+            value["topic"], value["education_level"], value, audit
+        )
+
+
+def test_duplicate_normalized_expected_scope_titles_are_rejected():
+    value = make_plan()
+    audit = audit_for(value)
+    duplicate = deepcopy(audit["expected_scope"][0])
+    duplicate["title"] = "algorithm-overview"
+    audit["expected_scope"].append(duplicate)
+    with pytest.raises(ScopeValidationError, match="duplicate expected-scope titles"):
+        ScopeReviewService.validate_audit(
+            value["topic"], value["education_level"], value, audit
+        )
+
+
 @pytest.mark.parametrize("field", ["covered_by_subtopic_id", "affected_subtopic_id"])
 @pytest.mark.parametrize("bad_id", ["", " "])
 def test_blank_optional_subtopic_references_are_rejected(field, bad_id):
