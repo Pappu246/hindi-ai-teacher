@@ -214,6 +214,7 @@ async def test_review_prompt_builds_independent_outline_and_blocks_unmapped_requ
         user_payload=json.loads(body["messages"][1]["content"])
         assert user_payload["requested_topic"]=="Binary Search"
         assert user_payload["education_level"]=="class_11_12"
+        assert user_payload["scope_context"]["mode"] == "open_topic"
         assert user_payload["proposed_plan"]["subtopics"]
         return httpx.Response(200,json={"choices":[{"message":{"content":json.dumps(response_audit)}}]})
 
