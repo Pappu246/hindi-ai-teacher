@@ -289,8 +289,14 @@ async def test_provider_failure_is_persisted_as_needs_review_before_research():
 @pytest.mark.asyncio
 async def test_cached_plan_and_valid_audit_are_reused_without_reviewer_call():
     store=Store(); value=make_plan(); reviewer=Reviewer()
-    await store.put("v1/plan/"+fingerprint(["Binary Search","class_11_12",None]),value)
-    key="v1/scope-audit/"+fingerprint([ScopeReviewService.VERSION,"Binary Search","class_11_12",value,None])
+    open_topic_context = ScopeContext().model_dump()
+    await store.put(
+        "v1/plan/" + fingerprint(["Binary Search", "class_11_12", open_topic_context]),
+        value,
+    )
+    key = "v1/scope-audit/" + fingerprint([
+        ScopeReviewService.VERSION, "Binary Search", "class_11_12", value, open_topic_context
+    ])
     await store.put(key,audit_for(value))
     worker=Pipeline(store,coverage=Planner(),scope_review=reviewer,research=NoResearch())
     with pytest.raises(NeedsReview,match="No trusted evidence"):
@@ -304,11 +310,15 @@ async def test_cached_invalid_scope_audit_is_blocked_before_research():
     value = make_plan()
     reviewer = Reviewer()
     research = NoResearch()
-    await store.put("v1/plan/" + fingerprint(["Binary Search", "class_11_12", None]), value)
+    open_topic_context = ScopeContext().model_dump()
+    await store.put(
+        "v1/plan/" + fingerprint(["Binary Search", "class_11_12", open_topic_context]),
+        value,
+    )
     invalid_audit = audit_for(value)
     invalid_audit["expected_scope"][0]["covered_by_subtopic_id"] = "invented"
     audit_key = "v1/scope-audit/" + fingerprint([
-        ScopeReviewService.VERSION, "Binary Search", "class_11_12", value, None
+        ScopeReviewService.VERSION, "Binary Search", "class_11_12", value, open_topic_context
     ])
     await store.put(audit_key, invalid_audit)
 
