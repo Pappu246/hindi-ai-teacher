@@ -23,6 +23,13 @@ class ScopeContext(BaseModel):
             raise ValueError("Curriculum material must contain at least 20 non-whitespace characters")
         return value
 
+    @field_validator("curriculum_source_label", "curriculum_source_ref", mode="before")
+    @classmethod
+    def normalize_provenance_fields(cls, value: str | None) -> str | None:
+        if value is None or not isinstance(value, str):
+            return value
+        return value.strip()
+
     @model_validator(mode="after")
     def mode_matches_context(self) -> "ScopeContext":
         supplied = self.curriculum_text is not None

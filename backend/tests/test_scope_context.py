@@ -20,6 +20,31 @@ def test_syllabus_alignment_requires_and_preserves_source_provenance():
     assert context.mode == "syllabus_aligned"
     assert context.curriculum_source_ref == "upload:syllabus-123"
 
+@pytest.mark.parametrize(
+    "field,value",
+    [("curriculum_source_label", "  "), ("curriculum_source_ref", "   ")],
+)
+def test_blank_curriculum_provenance_values_are_rejected(field, value):
+    payload = {
+        "mode": "syllabus_aligned",
+        "curriculum_text": "Unit 3 covers graph theory, trees, connectivity and graph coloring.",
+        "curriculum_source_label": "Uploaded syllabus",
+        "curriculum_source_ref": "upload:unit-3",
+    }
+    payload[field] = value
+    with pytest.raises(ValidationError):
+        resolve_scope_context(payload)
+
+def test_curriculum_provenance_is_trimmed():
+    context = resolve_scope_context({
+        "mode": "syllabus_aligned",
+        "curriculum_text": "Unit 3 covers graph theory, trees, connectivity and graph coloring.",
+        "curriculum_source_label": "  Uploaded syllabus  ",
+        "curriculum_source_ref": "  upload:unit-3  ",
+    })
+    assert context.curriculum_source_label == "Uploaded syllabus"
+    assert context.curriculum_source_ref == "upload:unit-3"
+
 def test_syllabus_mode_without_curriculum_is_rejected():
     with pytest.raises(ValidationError):
         ScopeContext(mode="syllabus_aligned")
