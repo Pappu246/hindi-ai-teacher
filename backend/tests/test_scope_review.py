@@ -558,3 +558,56 @@ def test_one_objective_cannot_cover_multiple_distinct_scope_requirements():
         ScopeReviewService.validate_audit(
             value["topic"], value["education_level"], value, audit
         )
+
+
+def test_dbms_normalization_eleven_requirements_cannot_reuse_one_generic_objective():
+    value = {
+        "topic": "DBMS Normalization",
+        "education_level": "graduation",
+        "scope": "Teach normalization and its distinct normal forms and dependencies.",
+        "subtopics": [{
+            "id": "normalization_core",
+            "title": "Normalization concepts",
+            "research_queries": ["DBMS normalization normal forms functional dependencies"],
+            "objectives": [{
+                "id": "generic_normalization",
+                "kind": "concept",
+                "description": "Explain database normalization and its purpose clearly",
+            }],
+        }],
+        "exclusions": [],
+    }
+    requirements = [
+        "First Normal Form (1NF)",
+        "Second Normal Form (2NF)",
+        "Third Normal Form (3NF)",
+        "Boyce-Codd Normal Form (BCNF)",
+        "Fourth Normal Form (4NF)",
+        "Fifth Normal Form (5NF)",
+        "Functional Dependencies",
+        "Partial Dependencies",
+        "Transitive Dependencies",
+        "Multivalued Dependencies",
+        "Join Dependencies",
+    ]
+    audit = {
+        "topic": value["topic"],
+        "education_level": value["education_level"],
+        "plan_fingerprint": ScopeReviewService.fingerprint_plan(
+            value["topic"], value["education_level"], value
+        ),
+        "complete": True,
+        "summary": "Every normalization requirement is claimed to be represented.",
+        "expected_scope": [{
+            "title": requirement,
+            "rationale": "This is a distinct database normalization concept learners must understand.",
+            "covered_by_subtopic_id": "normalization_core",
+            "covered_by_objective_ids": ["generic_normalization"],
+        } for requirement in requirements],
+        "findings": [],
+    }
+
+    with pytest.raises(ScopeValidationError, match="cannot be reused"):
+        ScopeReviewService.validate_audit(
+            value["topic"], value["education_level"], value, audit
+        )
