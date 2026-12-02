@@ -38,3 +38,28 @@ def test_short_curriculum_text_is_rejected():
     with pytest.raises(ValidationError):
         ScopeContext(mode="syllabus_aligned", curriculum_text="short",
                      curriculum_source_label="Uploaded syllabus")
+
+
+def test_topic_create_defaults_to_open_topic():
+    from app.schemas.topics import TopicCreate
+    payload = TopicCreate(topic='Photosynthesis', education_level='class_6_8')
+    assert payload.scope_context.mode == 'open_topic'
+    assert payload.scope_context.curriculum_text is None
+
+
+def test_topic_create_accepts_syllabus_context():
+    from app.schemas.topics import TopicCreate
+    payload = TopicCreate(topic='Graph Theory', education_level='graduation', scope_context={
+        'mode': 'syllabus_aligned',
+        'curriculum_text': 'Unit 3 covers graph theory, trees, connectivity and graph coloring.',
+        'curriculum_source_label': 'Uploaded syllabus',
+        'curriculum_source_ref': 'upload:unit-3'})
+    assert payload.scope_context.mode == 'syllabus_aligned'
+
+
+def test_topic_create_rejects_missing_syllabus_text():
+    from app.schemas.topics import TopicCreate
+    from pydantic import ValidationError
+    with pytest.raises(ValidationError):
+        TopicCreate(topic='Graph Theory', education_level='graduation',
+                    scope_context={'mode': 'syllabus_aligned'})
