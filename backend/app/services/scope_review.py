@@ -9,7 +9,7 @@ from app.services.coverage import TopicPlan
 from app.services.fact_checking import FactCheckingService
 
 class StrictModel(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True)
 
 class ScopeFinding(StrictModel):
     kind: Literal["omitted_subtopic", "exclusion_conflict", "missing_prerequisite", "objective_gap", "topic_drift"]
@@ -165,7 +165,7 @@ def _normalize(value: str) -> str:
 
 
 def _normalize_scope_title(value: str) -> str:
-    return re.sub(r"[^\w]+", " ", value.casefold(), flags=re.UNICODE).strip()
+    return re.sub(r"[\W_]+", " ", value.casefold(), flags=re.UNICODE).strip()
 
 
 def _normalize_exclusion(value: str) -> str:

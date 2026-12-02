@@ -77,13 +77,25 @@ def test_audit_must_account_for_every_planned_subtopic():
         )
 
 
-def test_duplicate_normalized_expected_scope_titles_are_rejected():
+@pytest.mark.parametrize("duplicate_title", ["algorithm-overview", "algorithm_overview"])
+def test_duplicate_normalized_expected_scope_titles_are_rejected(duplicate_title):
     value = make_plan()
     audit = audit_for(value)
     duplicate = deepcopy(audit["expected_scope"][0])
-    duplicate["title"] = "algorithm-overview"
+    duplicate["title"] = duplicate_title
     audit["expected_scope"].append(duplicate)
     with pytest.raises(ScopeValidationError, match="duplicate expected-scope titles"):
+        ScopeReviewService.validate_audit(
+            value["topic"], value["education_level"], value, audit
+        )
+
+
+@pytest.mark.parametrize("invalid_complete", [1, "true"])
+def test_scope_audit_rejects_coerced_non_boolean_complete(invalid_complete):
+    value = make_plan()
+    audit = audit_for(value)
+    audit["complete"] = invalid_complete
+    with pytest.raises(ScopeValidationError, match="Malformed scope audit"):
         ScopeReviewService.validate_audit(
             value["topic"], value["education_level"], value, audit
         )
