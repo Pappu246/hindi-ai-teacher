@@ -9,6 +9,7 @@ from app.services.content import ContentGenerationService
 from app.services.arithmetic import numeric_equality_issue
 from app.services.coverage import CoverageService, coverage_report
 from app.services.scope_review import ScopeReviewService
+from app.services.scope_context import resolve_scope_context
 from app.services.fact_checking import FactCheckingService
 from app.services.research import ResearchService
 from app.services.tts import SarvamTTSService
@@ -95,8 +96,18 @@ class Pipeline:
         topic, level, job_id = job["topic"], job["education_level"], str(job["id"])
         await self.store.progress("planning", {})
         scope_context = job.get("scope_context")
-        if isinstance(scope_context, str):
-            scope_context = json.loads(scope_context)
+        try:
+            if isinstance(scope_context, str):
+                scope_context = json.loads(scope_context)
+            # Validate persisted job context before it reaches either model.
+            # API validation is not a substitute for checking durable queue data.
+            scope_context = resolve_scope_context(scope_context).model_dump()
+        except Exception as exc:
+            error = f"{type(exc).__name__}: {exc}"
+            await self.store.progress("needs_review", {
+                "scope_context_error": error[:1600], "scope_gate": "blocked",
+            })
+            raise NeedsReview(f"Invalid topic scope context: {error}") from exc
         plan = await self.cached("plan", [topic, level, scope_context],
             lambda: self.coverage.plan(topic, level, scope_context=scope_context))
         try:

@@ -183,3 +183,62 @@ async def test_pipeline_forwards_syllabus_context_and_separates_both_cache_keys(
     # a plan or adversarial audit cached for a different curriculum.
     assert planner.contexts == [context_a, context_b]
     assert reviewer.contexts == [context_a, context_b]
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "scope_context",
+    [
+        {
+            "mode": "syllabus_aligned",
+            "curriculum_text": "short",
+            "curriculum_source_label": "Untrusted test input",
+        },
+        '{"mode":',
+    ],
+)
+async def test_invalid_persisted_scope_context_blocks_before_planning(scope_context):
+    from app.services.pipeline import Pipeline, NeedsReview
+
+    class Store:
+        def __init__(self):
+            self.events = []
+
+        async def progress(self, stage, details):
+            self.events.append((stage, details))
+
+    class Planner:
+        def __init__(self):
+            self.calls = 0
+
+        async def plan(self, topic, level, *, scope_context=None):
+            self.calls += 1
+            raise AssertionError("planner must not receive invalid persisted context")
+
+    class Research:
+        def __init__(self):
+            self.calls = 0
+
+        async def search(self, query, level):
+            self.calls += 1
+            return []
+
+    store, planner, research = Store(), Planner(), Research()
+    worker = Pipeline(store, coverage=planner, research=research)
+
+    with pytest.raises(NeedsReview, match="Invalid topic scope context"):
+        await worker.run({
+            "id": "invalid-scope-context",
+            "topic": "Graph Theory",
+            "education_level": "graduation",
+            "scope_context": scope_context,
+        })
+
+    assert planner.calls == 0
+    assert research.calls == 0
+    assert any(
+        stage == "needs_review"
+        and details.get("scope_gate") == "blocked"
+        and "scope_context_error" in details
+        for stage, details in store.events
+    )
+
