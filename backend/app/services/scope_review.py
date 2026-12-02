@@ -93,6 +93,18 @@ class ScopeReviewService:
         if any(item.covered_by_subtopic_id is not None and item.covered_by_subtopic_id not in known
                for item in parsed.expected_scope):
             raise ScopeValidationError("Scope audit contains a hallucinated expected-scope mapping")
+        normalized_titles = [_normalize_scope_title(item.title) for item in parsed.expected_scope]
+        if any(not title for title in normalized_titles) or len(normalized_titles) != len(set(normalized_titles)):
+            raise ScopeValidationError("Scope audit contains empty or duplicate expected-scope titles")
+        mapped_ids = {
+            item.covered_by_subtopic_id for item in parsed.expected_scope
+            if item.covered_by_subtopic_id is not None
+        }
+        unrepresented = sorted(known - mapped_ids)
+        if unrepresented:
+            raise ScopeValidationError(
+                "Scope audit does not account for every planned subtopic: " + ", ".join(unrepresented)
+            )
         uncovered = [
             item.title for item in parsed.expected_scope
             if item.covered_by_subtopic_id is None
@@ -150,6 +162,10 @@ class ScopeReviewService:
 
 def _normalize(value: str) -> str:
     return re.sub(r"[^a-z0-9\u0900-\u097f]+", " ", value.casefold()).strip()
+
+
+def _normalize_scope_title(value: str) -> str:
+    return re.sub(r"[^\\w]+", " ", value.casefold(), flags=re.UNICODE).strip()
 
 
 def _normalize_exclusion(value: str) -> str:
