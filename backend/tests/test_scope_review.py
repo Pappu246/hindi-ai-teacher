@@ -543,3 +543,18 @@ def test_non_definition_objectives_are_valid_teachable_cores(objective_kind, des
         "Applied problem solving", "graduation", plan
     )
     assert parsed.subtopics[0].objectives[0].kind == objective_kind
+
+
+def test_one_objective_cannot_cover_multiple_distinct_scope_requirements():
+    value = make_plan()
+    audit = audit_for(value)
+    audit["expected_scope"].append({
+        "title": "Time complexity analysis",
+        "rationale": "Learners should analyze how the number of comparisons grows.",
+        "covered_by_subtopic_id": "overview",
+        "covered_by_objective_ids": ["overview_obj"],
+    })
+    with pytest.raises(ScopeValidationError, match="cannot be reused"):
+        ScopeReviewService.validate_audit(
+            value["topic"], value["education_level"], value, audit
+        )
