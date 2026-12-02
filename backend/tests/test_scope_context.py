@@ -242,3 +242,58 @@ async def test_invalid_persisted_scope_context_blocks_before_planning(scope_cont
         for stage, details in store.events
     )
 
+@pytest.mark.asyncio
+async def test_create_topic_persists_scope_context_as_jsonb(monkeypatch):
+    import json
+    import sys
+    from datetime import datetime, timezone
+    from types import SimpleNamespace
+    from uuid import uuid4
+
+    from app.api.routes import topics as topic_routes
+    from app.schemas.topics import TopicCreate
+
+    context = {
+        "mode": "syllabus_aligned",
+        "curriculum_text": "Unit 3 covers graph theory, trees and graph coloring.",
+        "curriculum_source_label": "Test syllabus",
+        "curriculum_source_ref": "test://unit-3",
+    }
+    payload = TopicCreate(
+        topic="Graph Theory",
+        education_level="graduation",
+        scope_context=context,
+    )
+    job_id = uuid4()
+
+    class Pool:
+        query = ""
+        args = ()
+
+        async def fetchrow(self, query, *args):
+            self.query, self.args = query, args
+            return {
+                "id": job_id,
+                "topic": payload.topic,
+                "education_level": payload.education_level,
+                "language_mode": payload.language_mode,
+                "status": "queued",
+                "created_at": datetime.now(timezone.utc),
+            }
+
+    async def no_thread(function, *args, **kwargs):
+        return None
+
+    monkeypatch.setattr(topic_routes.asyncio, "to_thread", no_thread)
+    monkeypatch.setitem(
+        sys.modules,
+        "app.tasks.pipeline",
+        SimpleNamespace(generate_topic=SimpleNamespace(delay=lambda *_: None)),
+    )
+    pool = Pool()
+
+    await topic_routes.create_topic(payload, {"id": "test-user"}, pool)
+
+    assert "scope_context" in pool.query
+    assert "$5::jsonb" in pool.query
+    assert json.loads(pool.args[4]) == payload.scope_context.model_dump()
