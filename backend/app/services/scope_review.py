@@ -26,6 +26,8 @@ class ExpectedScopeItem(StrictModel):
     title: str = Field(min_length=2, max_length=240)
     rationale: str = Field(min_length=12, max_length=800)
     covered_by_subtopic_id: str | None = Field(default=None, pattern=r"^[a-zA-Z0-9_-]+$")
+    # Empty only when the requirement is intentionally unmapped (and therefore blocks).
+    covered_by_objective_ids: list[str] = Field(default_factory=list, max_length=10)
 
 
 class ScopeAudit(StrictModel):
@@ -46,7 +48,7 @@ class ScopeValidationError(ValueError):
     pass
 
 class ScopeReviewService:
-    VERSION = "r03-universal-scope-audit-v3"
+    VERSION = "r03-universal-scope-audit-v4-objective-mapping"
     def __init__(self, model: FactCheckingService | None = None):
         self.model = model or FactCheckingService()
 
@@ -95,11 +97,29 @@ class ScopeReviewService:
         if parsed.plan_fingerprint != cls.fingerprint_plan(topic, level, plan):
             raise ScopeValidationError("Stale scope audit does not match the current plan")
         known = {item["id"] for item in plan["subtopics"]}
+        objective_to_subtopic = {
+            objective["id"]: subtopic["id"]
+            for subtopic in plan["subtopics"]
+            for objective in subtopic["objectives"]
+        }
         if any(f.affected_subtopic_id and f.affected_subtopic_id not in known for f in parsed.findings):
             raise ScopeValidationError("Scope audit contains a hallucinated subtopic reference")
         if any(item.covered_by_subtopic_id is not None and item.covered_by_subtopic_id not in known
                for item in parsed.expected_scope):
             raise ScopeValidationError("Scope audit contains a hallucinated expected-scope mapping")
+        for item in parsed.expected_scope:
+            objective_ids = item.covered_by_objective_ids
+            if len(objective_ids) != len(set(objective_ids)):
+                raise ScopeValidationError("Scope audit contains duplicate objective mappings")
+            if any(objective_id not in objective_to_subtopic for objective_id in objective_ids):
+                raise ScopeValidationError("Scope audit contains a hallucinated objective mapping")
+            if item.covered_by_subtopic_id is None:
+                if objective_ids:
+                    raise ScopeValidationError("Unmapped scope item cannot claim objective coverage")
+            elif not objective_ids:
+                raise ScopeValidationError("Mapped scope item must identify at least one learning objective")
+            elif any(objective_to_subtopic[objective_id] != item.covered_by_subtopic_id for objective_id in objective_ids):
+                raise ScopeValidationError("Objective mapping does not belong to the mapped subtopic")
         normalized_titles = [_normalize_scope_title(item.title) for item in parsed.expected_scope]
         if any(not title for title in normalized_titles) or len(normalized_titles) != len(set(normalized_titles)):
             raise ScopeValidationError("Scope audit contains empty or duplicate expected-scope titles")
@@ -148,8 +168,11 @@ class ScopeReviewService:
             "Do not trust the planner's completeness claim. "
             "First independently derive an expected_scope checklist from the requested topic and learner level; "
             "do not use the proposed plan as the outline or accept its scope/exclusions as authoritative. "
-            "For each essential requirement, return a title, rationale, and covered_by_subtopic_id. Map to one "
-            "supplied plan subtopic ID only when it genuinely teaches that requirement; otherwise use null. "
+            "For each essential requirement, return a title, rationale, covered_by_subtopic_id, and "
+            "covered_by_objective_ids. Map each requirement to one or more specific supplied objective IDs "
+            "that directly teach it; every objective ID must belong to the selected subtopic. Do not use a "
+            "generic subtopic mapping to imply coverage of unrelated objectives. If no genuine mapping exists, "
+            "use null for the subtopic and an empty objective list. "
             "Any null mapping is a blocking omission. Then challenge missing prerequisites, exclusions hiding "
             "required material, objective gaps, and topic drift. Procedural/application topics may use steps, "
             "application, code, examples, formulas or derivations as their teachable core; do not demand "
