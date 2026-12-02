@@ -303,7 +303,7 @@ async def test_cached_invalid_scope_audit_is_blocked_before_research():
     value = make_plan()
     reviewer = Reviewer()
     research = NoResearch()
-    await store.put("v1/plan/" + fingerprint(["Binary Search", "class_11_12"]), value)
+    await store.put("v1/plan/" + fingerprint(["Binary Search", "class_11_12", None]), value)
     invalid_audit = audit_for(value)
     invalid_audit["expected_scope"][0]["covered_by_subtopic_id"] = "invented"
     audit_key = "v1/scope-audit/" + fingerprint([
