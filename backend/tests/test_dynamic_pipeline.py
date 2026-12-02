@@ -95,7 +95,7 @@ class FakeScopeReview:
             "complete": True, "summary": "Mock audit confirms the fixture scope.",
             "expected_scope": [
                 {"title": item["title"], "rationale": "This is a required learning area for the requested topic and level.",
-                 "covered_by_subtopic_id": item["id"]}
+                 "covered_by_subtopic_id": item["id"], "covered_by_objective_ids": [objective["id"] for objective in item["objectives"]]}
                 for item in plan["subtopics"]
             ],
             "findings": [],
