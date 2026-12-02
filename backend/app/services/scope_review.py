@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.services.content import get_language_policy
 from app.services.coverage import TopicPlan
 from app.services.fact_checking import FactCheckingService
+from app.services.scope_context import resolve_scope_context
 
 MAX_SCOPE_ITEMS = 75
 
@@ -45,7 +46,7 @@ class ScopeValidationError(ValueError):
     pass
 
 class ScopeReviewService:
-    VERSION = "r03-scope-audit-v2"
+    VERSION = "r03-universal-scope-audit-v3"
     def __init__(self, model: FactCheckingService | None = None):
         self.model = model or FactCheckingService()
 
@@ -137,11 +138,14 @@ class ScopeReviewService:
         async with httpx.AsyncClient(timeout=90, transport=self.model.transport) as client:
             return await self.model._complete_json(client, prompt, payload)
 
-    async def review(self, topic: str, level: str, plan: dict) -> dict:
+    async def review(self, topic: str, level: str, plan: dict, scope_context: dict | None = None) -> dict:
         self.validate_plan(topic, level, plan)
+        context = resolve_scope_context(scope_context)
         digest = self.fingerprint_plan(topic, level, plan)
         prompt = (
-            "Act as an adversarial educational-scope auditor. Do not trust the planner's completeness claim. "
+            "Act as an adversarial educational-scope auditor for a subject-independent learning platform. "
+            "Do not assume a fixed subject taxonomy, board, university, or preloaded curriculum. "
+            "Do not trust the planner's completeness claim. "
             "First independently derive an expected_scope checklist from the requested topic and learner level; "
             "do not use the proposed plan as the outline or accept its scope/exclusions as authoritative. "
             "For each essential requirement, return a title, rationale, and covered_by_subtopic_id. Map to one "
@@ -156,6 +160,7 @@ class ScopeReviewService:
         try:
             raw = await self._json(prompt, {
                 "requested_topic": topic, "education_level": level, "proposed_plan": plan,
+                "scope_context": context.model_dump(),
                 "plan_fingerprint": digest, "schema": ScopeAudit.model_json_schema(),
             })
         except ScopeValidationError:
