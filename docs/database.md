@@ -39,3 +39,7 @@ Temporary local assets are cleaned by context managers and rendered scene audio 
 ## Validation still required
 
 Migration syntax/privilege semantics and advisory-lock recovery have not been exercised against a live Supabase/PostgreSQL instance in this environment. Unit tests mock the DB. Perform staging migration, ownership/RLS tests, cancellation races, session-loss and Redis redelivery tests before rollout. Restoring the old status constraint requires migrating new-state jobs first; there is no automatic destructive rollback.
+
+## Optional curriculum context (R03)
+
+Migration 0005_scope_context.sql adds a non-null JSONB scope_context with an open_topic default. New API requests need no syllabus. Explicit syllabus_aligned requests carry bounded curriculum text plus a source label and optional source reference. The API validates and persists this context; the worker includes it in plan/audit cache keys and passes it to both planner and adversarial reviewer. The migration is not applied automatically. File upload/parsing is not implemented by this JSON-text contract. Source labels/references are caller-supplied metadata and do not establish authority.
