@@ -132,6 +132,17 @@ class ScopeReviewService:
             raise ScopeValidationError(
                 "Scope audit does not account for every planned subtopic: " + ", ".join(unrepresented)
             )
+        mapped_objective_ids = {
+            objective_id
+            for item in parsed.expected_scope
+            for objective_id in item.covered_by_objective_ids
+        }
+        unrepresented_objectives = sorted(set(objective_to_subtopic) - mapped_objective_ids)
+        if unrepresented_objectives:
+            raise ScopeValidationError(
+                "Scope audit does not account for every planned learning objective: "
+                + ", ".join(unrepresented_objectives)
+            )
         uncovered = [
             item.title for item in parsed.expected_scope
             if item.covered_by_subtopic_id is None
