@@ -447,12 +447,12 @@ async def test_syllabus_context_is_forwarded_as_untrusted_reviewer_input():
             "Explain the key social and economic causes",
         ),
         (
-            "Binary Search Tree", "btech", "Insertion implementation",
+            "Binary Search Tree", "graduation", "Insertion implementation",
             "code", "Implement insertion while preserving binary search tree ordering",
             "Demonstrate insertion and preservation of the BST ordering property",
         ),
         (
-            "Gradient Descent", "btech", "Parameter update",
+            "Gradient Descent", "graduation", "Parameter update",
             "derivation", "Derive the parameter update using the loss gradient",
             "Derive and interpret the gradient-based parameter update",
         ),
@@ -524,7 +524,7 @@ def test_scope_contract_is_subject_neutral_across_learning_domains(
 def test_non_definition_objectives_are_valid_teachable_cores(objective_kind, description):
     plan = {
         "topic": "Applied problem solving",
-        "education_level": "btech",
+        "education_level": "graduation",
         "scope": "Teach the requested applied problem-solving topic and outcomes",
         "subtopics": [{
             "id": "applied_core",
@@ -540,6 +540,6 @@ def test_non_definition_objectives_are_valid_teachable_cores(objective_kind, des
     }
 
     parsed = ScopeReviewService.validate_plan(
-        "Applied problem solving", "btech", plan
+        "Applied problem solving", "graduation", plan
     )
     assert parsed.subtopics[0].objectives[0].kind == objective_kind
