@@ -129,6 +129,21 @@ def test_unmapped_requirement_cannot_claim_objective_coverage():
         ScopeReviewService.validate_audit(value["topic"], value["education_level"], value, audit)
 
 
+def test_audit_must_account_for_every_planned_learning_objective():
+    value = make_plan()
+    value["subtopics"][0]["objectives"].append({
+        "id": "sorted_input_obj",
+        "kind": "prerequisite",
+        "description": "Recognize that binary search requires sorted input",
+    })
+    audit = audit_for(value)
+    audit["plan_fingerprint"] = ScopeReviewService.fingerprint_plan(
+        value["topic"], value["education_level"], value
+    )
+    with pytest.raises(ScopeValidationError, match="every planned learning objective"):
+        ScopeReviewService.validate_audit(value["topic"], value["education_level"], value, audit)
+
+
 def test_audit_must_account_for_every_planned_subtopic():
     value = make_plan()
     audit = audit_for(value)
