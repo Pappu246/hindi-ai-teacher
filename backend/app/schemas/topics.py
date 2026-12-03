@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.services.scope_context import ScopeContext
+
 
 EducationLevel = Literal["class_6_8", "class_9_10", "class_11_12", "graduation"]
 LanguageMode = Literal["hi-en", "hi", "hinglish"]
@@ -13,6 +15,7 @@ class TopicCreate(BaseModel):
     topic: str = Field(min_length=2, max_length=240)
     education_level: EducationLevel
     language_mode: LanguageMode = "hi-en"
+    scope_context: ScopeContext = Field(default_factory=ScopeContext)
 
     @field_validator("topic")
     @classmethod

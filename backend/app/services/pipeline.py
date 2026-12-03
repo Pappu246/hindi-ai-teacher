@@ -8,6 +8,8 @@ from typing import Any, Awaitable, Callable
 from app.services.content import ContentGenerationService
 from app.services.arithmetic import numeric_equality_issue
 from app.services.coverage import CoverageService, coverage_report
+from app.services.scope_review import ScopeReviewService, ScopeValidationError
+from app.services.scope_context import resolve_scope_context
 from app.services.fact_checking import FactCheckingService
 from app.services.research import ResearchService
 from app.services.tts import SarvamTTSService
@@ -58,9 +60,10 @@ def require_verified_narration(script: dict, verification: dict) -> None:
 
 
 class Pipeline:
-    def __init__(self, store: Any, *, coverage=None, research=None, content=None, facts=None, tts=None, video=None, notes=None):
+    def __init__(self, store: Any, *, coverage=None, scope_review=None, research=None, content=None, facts=None, tts=None, video=None, notes=None):
         self.store = store
         self.coverage = coverage or CoverageService()
+        self.scope_review = scope_review or ScopeReviewService()
         self.research = research or ResearchService()
         self.content = content or ContentGenerationService()
         self.facts = facts or FactCheckingService()
@@ -92,8 +95,53 @@ class Pipeline:
     async def run(self, job: dict) -> dict:
         topic, level, job_id = job["topic"], job["education_level"], str(job["id"])
         await self.store.progress("planning", {})
-        plan = await self.cached("plan", [topic, level], lambda: self.coverage.plan(topic, level))
-        await self.store.progress("planning", {"plan": plan})
+        scope_context = job.get("scope_context")
+        try:
+            if isinstance(scope_context, str):
+                scope_context = json.loads(scope_context)
+            # Validate persisted job context before it reaches either model.
+            # API validation is not a substitute for checking durable queue data.
+            scope_context = resolve_scope_context(scope_context).model_dump()
+        except Exception as exc:
+            error = f"{type(exc).__name__}: {exc}"
+            await self.store.progress("needs_review", {
+                "scope_context_error": error[:1600], "scope_gate": "blocked",
+            })
+            raise NeedsReview(f"Invalid topic scope context: {error}") from exc
+        try:
+            plan = await self.cached("plan", [topic, level, scope_context],
+                lambda: self.coverage.plan(topic, level, scope_context=scope_context))
+        except (ValueError, RuntimeError) as exc:
+            # Invalid planner output or configuration must stop before research.
+            # Transport exceptions are deliberately not swallowed so Celery can retry them.
+            error = f"{type(exc).__name__}: {exc}"
+            await self.store.progress("needs_review", {
+                "scope_plan_error": error[:1600], "scope_gate": "blocked",
+            })
+            raise NeedsReview(f"Topic scope planning failed: {error}") from exc
+        try:
+            # Structural validation is repeated even when the plan came from cache.
+            self.scope_review.validate_plan(topic, level, plan)
+            audit_inputs = [self.scope_review.VERSION, topic, level, plan, scope_context]
+            audit = await self.cached(
+                "scope-audit", audit_inputs,
+                lambda: self.scope_review.review(topic, level, plan, scope_context=scope_context),
+            )
+            # Re-check cached audit identity, schema, references and blocking findings.
+            audit = self.scope_review.validate_audit(topic, level, plan, audit)
+        except ScopeValidationError as exc:
+            # Only validation failures become manual review; transient provider errors
+            # must reach the Celery task unchanged so its retry policy can run.
+            error = f"{type(exc).__name__}: {exc}"
+            await self.store.progress("needs_review", {
+                "plan": plan, "scope_audit_error": error[:1600], "scope_gate": "blocked",
+            })
+            raise NeedsReview(
+                f"Independent topic scope validation failed: {error}"
+            ) from exc
+        await self.store.progress("planning", {
+            "plan": plan, "scope_audit": audit, "scope_gate": "passed",
+        })
         sections = []
         for index, subtopic in enumerate(plan["subtopics"]):
             details = {"total_subtopics": len(plan["subtopics"]), "completed_subtopics": index,

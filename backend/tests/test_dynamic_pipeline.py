@@ -9,6 +9,7 @@ import httpx
 import pytest
 from app.services.content import GeneratedScript
 from app.services.coverage import (TopicPlan, Subtopic, AssessmentBatch, validate_assessments, coverage_report)
+from app.services.scope_review import ScopeReviewService
 from app.services.pipeline import Pipeline, NeedsReview, Cancelled, require_verified_narration
 from app.services.notes import full_notes, write_pdf
 from app.services.video import VideoAssemblyService, build_subtitle_cues
@@ -45,7 +46,7 @@ class FakeProviders:
         self.count, self.seconds = count, seconds
         self.calls = {k: 0 for k in ['plan','research','content','facts','assess','tts','video','notes']}
         self.repair, self.render_missing = repair, render_missing
-    async def plan(self, topic, level):
+    async def plan(self, topic, level, *, scope_context=None):
         self.calls['plan'] += 1
         return {"topic": topic, "education_level": level, "scope": "Full relevant conceptual scope", "subtopics": [subtopic(i) for i in range(self.count)], "exclusions": []}
     async def search(self, query, level):
@@ -81,8 +82,29 @@ class FakeProviders:
         return {"notes":full_notes(script), "pdf_notes_path":"test/notes.pdf"}
 
 
+class FakeScopeReview:
+    VERSION = ScopeReviewService.VERSION
+    def validate_plan(self, topic, level, plan):
+        return ScopeReviewService.validate_plan(topic, level, plan)
+    def validate_audit(self, topic, level, plan, audit):
+        return ScopeReviewService.validate_audit(topic, level, plan, audit)
+    async def review(self, topic, level, plan, scope_context=None):
+        return {
+            "topic": topic, "education_level": level,
+            "plan_fingerprint": ScopeReviewService.fingerprint_plan(topic, level, plan),
+            "complete": True, "summary": "Mock audit confirms the fixture scope.",
+            "expected_scope": [
+                {"title": item["title"], "rationale": "This is a required learning area for the requested topic and level.",
+                 "covered_by_subtopic_id": item["id"], "covered_by_objective_ids": [objective["id"] for objective in item["objectives"]]}
+                for item in plan["subtopics"]
+            ],
+            "findings": [],
+        }
+
+
 def pipeline(store, fake):
-    return Pipeline(store, coverage=fake, research=fake, content=fake, facts=fake, tts=fake, video=fake, notes=fake)
+    return Pipeline(store, coverage=fake, scope_review=FakeScopeReview(), research=fake,
+                    content=fake, facts=fake, tts=fake, video=fake, notes=fake)
 
 
 @pytest.mark.parametrize('count,seconds,level', [(1,2,'class_6_8'), (6,120,'class_9_10'), (25,150,'class_11_12'), (75,300,'graduation')])

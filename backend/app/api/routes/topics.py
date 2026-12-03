@@ -42,14 +42,15 @@ async def create_topic(
     row = await pool.fetchrow(
         """
         INSERT INTO public.generation_jobs
-            (user_id, topic, education_level, language_mode, status)
-        VALUES ($1, $2, $3, $4, 'queued')
+            (user_id, topic, education_level, language_mode, scope_context, status)
+        VALUES ($1, $2, $3, $4, $5::jsonb, 'queued')
         RETURNING id, topic, education_level, language_mode, status, created_at
         """,
         user["id"],
         payload.topic.strip(),
         payload.education_level,
         payload.language_mode,
+        json.dumps(payload.scope_context.model_dump(), ensure_ascii=False),
     )
     # DB row is a durable queue intent; beat recovers even if broker publish fails.
     try:
