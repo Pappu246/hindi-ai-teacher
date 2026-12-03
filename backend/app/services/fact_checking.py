@@ -13,7 +13,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from app.core.config import Settings, get_settings
-from app.services.arithmetic import numeric_equality_issue
+from app.services.arithmetic import numeric_equality_issue, symbolic_formula_issue
 from app.services.evidence_conflict import cross_source_conflict
 from app.services.numeric_entailment import numeric_claim_disagreement
 
@@ -202,6 +202,14 @@ def _apply_verdicts(
         if status == "Supported" and arithmetic_issue:
             status = "Needs More Evidence"
             reason = arithmetic_issue
+        # A tagged symbolic/unit formula the arithmetic guard cannot verify must
+        # not pass as auto-supported; it needs independent mathematical review.
+        if status == "Supported":
+            symbolic_issue = symbolic_formula_issue(claim.exact_text)
+            if symbolic_issue:
+                status = "Needs More Evidence"
+                reason = symbolic_issue
+                issues.append(f"{claim.claim_id}: {symbolic_issue}")
         # A Supported claim stating a specific quantity must have that value
         # present in a supporting excerpt; absence is a negative finding even
         # when the model verdict says Supported (bounded, not full entailment).

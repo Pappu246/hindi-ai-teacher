@@ -65,3 +65,32 @@ def numeric_equality_issue(text: str) -> str | None:
     except (ValueError, SyntaxError, ZeroDivisionError, RecursionError, OverflowError):
         return 'arithmetic equality is invalid or outside the independently checked grammar'
     return None
+
+
+def _strip_formula_tags(text: str) -> tuple[str, bool]:
+    stripped = text.strip()
+    if stripped.startswith('<formula>') and stripped.endswith('</formula>'):
+        return stripped[len('<formula>'):-len('</formula>')].strip(), True
+    return stripped, False
+
+
+def symbolic_formula_issue(text: str) -> str | None:
+    """Fail-closed guard for explicitly tagged formulas the arithmetic guard cannot verify.
+
+    Only <formula>-wrapped content is considered: a tagged formula whose inner
+    text is not a pure numeric equality (symbolic letters, units, superscripts,
+    derviations) lies outside the independently checked grammar and must not be
+    published as auto-verified. Prose mentions of units/numbers are handled by
+    the quantity guard, and free-form derivations remain LLM-bounded. A None
+    result means the formula is either numeric (arithmetic-checkable) or not a
+    tagged formula, not that it is proven correct.
+    """
+    inner, tagged = _strip_formula_tags(text)
+    if not tagged:
+        return None
+    normalized = inner.rstrip('.!।').strip().replace('×', '*').replace('÷', '/').replace('−', '-')
+    if '=' not in normalized:
+        return 'tagged formula is not an equality and requires independent mathematical validation'
+    if re.fullmatch(r'[\d\s()+*/.=\-]+', normalized):
+        return None  # pure numeric; arithmetic guard verifies it
+    return 'symbolic or unit-bearing formula requires independent mathematical validation'
