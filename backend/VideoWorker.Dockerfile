@@ -20,4 +20,9 @@ RUN cd video_renderer && npm ci --omit=dev
 
 COPY app ./app
 COPY prompts ./prompts
+RUN groupadd -r app && useradd -r -g app -d /app -s /sbin/nologin app \
+    && mkdir -p /app/video_renderer/public \
+    && chown -R app:app /app /opt/venv \
+    && chmod -R u+rwX /app
+USER app
 CMD ["celery", "-A", "app.tasks.celery_app:celery_app", "worker", "--loglevel=INFO", "--concurrency=1"]

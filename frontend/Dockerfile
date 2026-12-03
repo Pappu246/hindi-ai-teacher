@@ -16,5 +16,8 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000
 COPY --from=builder /app ./
+RUN addgroup -S app && adduser -S app -G app \
+    && chown -R app:app /app
+USER app
 EXPOSE 3000
 CMD ["npm", "run", "start"]

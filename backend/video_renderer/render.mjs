@@ -11,10 +11,14 @@ if (!propsFile || !outputFile) {
 const inputProps = JSON.parse(await readFile(propsFile, "utf8"));
 const entryPoint = path.resolve("src/index.tsx");
 const serveUrl = await bundle({ entryPoint, publicDir: path.resolve("public") });
+// Container flags: Chromium runs as a non-root user, so the setuid sandbox is
+// unavailable and must be disabled; /dev/shm is small in containers.
+const chromiumOptions = { flags: { "no-sandbox": true, "disable-dev-shm-usage": true } };
 const composition = await selectComposition({
   serveUrl,
   id: "HindiExplainer",
   inputProps,
+  chromiumOptions,
   ...(process.env.CHROME_BIN ? { browserExecutable: process.env.CHROME_BIN } : {}),
 });
 
@@ -28,5 +32,6 @@ await renderMedia({
   inputProps,
   concurrency: 2,
   logLevel: "info",
+  chromiumOptions,
   ...(process.env.CHROME_BIN ? { browserExecutable: process.env.CHROME_BIN } : {}),
 });
