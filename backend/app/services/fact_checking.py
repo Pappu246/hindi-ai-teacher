@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 from app.core.config import Settings, get_settings
 from app.services.arithmetic import numeric_equality_issue
 from app.services.evidence_conflict import cross_source_conflict
+from app.services.numeric_entailment import numeric_claim_disagreement
 
 logger = logging.getLogger(__name__)
 
@@ -201,6 +202,16 @@ def _apply_verdicts(
         if status == "Supported" and arithmetic_issue:
             status = "Needs More Evidence"
             reason = arithmetic_issue
+        # A Supported claim stating a specific quantity must have that value
+        # present in a supporting excerpt; absence is a negative finding even
+        # when the model verdict says Supported (bounded, not full entailment).
+        if status == "Supported" and valid_supporting_ids:
+            excerpt_texts = [sources[sid]["evidence"] for sid in valid_supporting_ids]
+            numeric_issue = numeric_claim_disagreement(claim.exact_text, excerpt_texts)
+            if numeric_issue:
+                status = "Needs More Evidence"
+                reason = numeric_issue
+                issues.append(f"{claim.claim_id}: {numeric_issue}")
         # A source explicitly recorded as not supporting the claim, with a
         # verbatim excerpt, is disputed evidence and can never stay Supported.
         disputed_ids = [

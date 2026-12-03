@@ -52,10 +52,11 @@ class FakeProviders:
     async def search(self, query, level, *, queries=None):
         self.calls['research'] += 1
         return [SimpleNamespace(trust_score=1, to_dict=lambda: {"url":"https://ncert.nic.in/science", "title":"NCERT", "publisher":"NCERT", "content":"Trusted test evidence", "trust_score":1})]
-    async def generate_script(self, topic, level, evidence, *, scope):
+    async def generate_script(self, topic, level, evidence, *, scope, language_mode="hi-en"):
         self.calls['content'] += 1
         script = valid_response()
         script['topic'], script['education_level'] = topic, level
+        script['language_mode'] = language_mode
         script['scenes'] = script['scenes'][:1]
         script['scenes'][0]['duration_seconds'] = self.seconds
         script['estimated_duration_seconds'] = self.seconds

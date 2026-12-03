@@ -9,6 +9,7 @@ from app.services.content import (
     GeneratedScript,
     _prepare_evidence,
     _validate_formula_tags,
+    apply_language_mode,
     get_language_policy,
 )
 
@@ -98,6 +99,44 @@ def test_formula_tags_empty_rejected() -> None:
     script.scenes[0].narration = "श्रेणी का सूत्र <formula></formula> है।"
     with pytest.raises(ValueError, match="empty"):
         _validate_formula_tags(script)
+
+
+def test_apply_language_mode_hi_favours_pure_hindi() -> None:
+    policy = apply_language_mode(get_language_policy("class_9_10"), "hi")
+    assert policy.explanation_language == "Hindi"
+
+
+def test_apply_language_mode_hinglish_favours_hinglish() -> None:
+    policy = apply_language_mode(get_language_policy("class_6_8"), "hinglish")
+    assert policy.explanation_language == "Hinglish"
+
+
+def test_apply_language_mode_hi_en_keeps_level_default() -> None:
+    base = get_language_policy("class_11_12")
+    assert apply_language_mode(base, "hi-en") == base
+
+
+def test_apply_language_mode_rejects_unknown() -> None:
+    with pytest.raises(ValueError, match="Unsupported language mode"):
+        apply_language_mode(get_language_policy("class_9_10"), "klingon")
+
+
+def test_script_validates_with_matching_language_mode() -> None:
+    payload = valid_response()
+    payload["language_mode"] = "hi"
+    payload["language_policy"] = apply_language_mode(
+        get_language_policy("class_9_10"), "hi"
+    ).model_dump()
+    script = GeneratedScript.model_validate(payload)
+    assert script.language_mode == "hi"
+
+
+def test_script_rejects_policy_mismatched_to_language_mode() -> None:
+    payload = valid_response()
+    payload["language_mode"] = "hi"
+    # base class_9_10 policy does not match the "hi" adjusted expectation
+    with pytest.raises(ValueError, match="language mode"):
+        GeneratedScript.model_validate(payload)
 
 
 def test_script_schema_rejects_wrong_language_policy() -> None:

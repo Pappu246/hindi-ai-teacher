@@ -94,6 +94,7 @@ class Pipeline:
 
     async def run(self, job: dict) -> dict:
         topic, level, job_id = job["topic"], job["education_level"], str(job["id"])
+        language_mode = str(job.get("language_mode") or "hi-en")
         await self.store.progress("planning", {})
         scope_context = job.get("scope_context")
         try:
@@ -178,8 +179,8 @@ class Pipeline:
                          "previous": plan["subtopics"][index-1]["title"] if index else None,
                          "next": plan["subtopics"][index+1]["title"] if index+1 < len(plan["subtopics"]) else None,
                          "correction_feedback": feedback}
-                script = await self.cached(f"script/{subtopic['id']}/{attempt}", [scope, evidence],
-                    lambda: self.content.generate_script(topic, level, evidence, scope=scope))
+                script = await self.cached(f"script/{subtopic['id']}/{attempt}", [scope, evidence, language_mode],
+                    lambda: self.content.generate_script(topic, level, evidence, scope=scope, language_mode=language_mode))
                 await self.store.progress("verifying", details)
                 verification = await self.cached("facts", [script, evidence], lambda: self.facts.verify_script(script, evidence))
                 assessment = {"subtopic_id": subtopic["id"], "complete": False, "assessments": []}

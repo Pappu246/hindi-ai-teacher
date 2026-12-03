@@ -48,6 +48,7 @@ class GeneratedScript(BaseModel):
 
     topic: str = Field(min_length=2, max_length=240)
     education_level: str
+    language_mode: str = "hi-en"
     language_policy: LanguagePolicy
     estimated_duration_seconds: int = Field(gt=0)
     scenes: list[Scene] = Field(min_length=1)
@@ -60,8 +61,11 @@ class GeneratedScript(BaseModel):
         if numbers != list(range(1, len(self.scenes) + 1)):
             raise ValueError("Scene numbers must be sequential starting at 1")
         scene_duration = sum(scene.duration_seconds for scene in self.scenes)
-        if self.language_policy != get_language_policy(self.education_level):
-            raise ValueError("Language policy does not match education level")
+        expected_policy = apply_language_mode(
+            get_language_policy(self.education_level), self.language_mode
+        )
+        if self.language_policy != expected_policy:
+            raise ValueError("Language policy does not match education level and language mode")
         if abs(scene_duration - self.estimated_duration_seconds) > 10:
             raise ValueError("Estimated duration must match total scene duration within 10 seconds")
         return self
@@ -101,6 +105,32 @@ def get_language_policy(education_level: str) -> LanguagePolicy:
         return LANGUAGE_POLICIES[education_level].model_copy(deep=True)
     except KeyError as exc:
         raise ValueError(f"Unsupported education level: {education_level}") from exc
+
+
+# Student-selected language mode adjustments. "hi-en" keeps the level default;
+# "hi" favours pure Hindi; "hinglish" favours natural Hinglish. Technical terms
+# and style remain level-appropriate.
+LANGUAGE_MODE_OVERRIDES: dict[str, dict[str, str]] = {
+    "hi-en": {},
+    "hi": {
+        "explanation_language": "Hindi",
+        "notes_language": "Hindi with essential English keywords",
+    },
+    "hinglish": {
+        "explanation_language": "Hinglish",
+        "notes_language": "Hinglish with English technical keywords",
+    },
+}
+
+
+def apply_language_mode(policy: LanguagePolicy, language_mode: str) -> LanguagePolicy:
+    """Adjust a level policy by the student-selected language mode."""
+    overrides = LANGUAGE_MODE_OVERRIDES.get(language_mode)
+    if overrides is None:
+        raise ValueError(f"Unsupported language mode: {language_mode}")
+    if not overrides:
+        return policy.model_copy(deep=True)
+    return policy.model_copy(update=overrides)
 
 
 def _prepare_evidence(sources: Sequence[Mapping[str, Any]]) -> tuple[list[dict[str, str]], set[str]]:
@@ -197,11 +227,12 @@ class ContentGenerationService:
         education_level: str,
         evidence_sources: Sequence[Mapping[str, Any]],
         *, scope: Mapping[str, Any] | None = None,
+        language_mode: str = "hi-en",
     ) -> dict[str, Any]:
         clean_topic = " ".join(topic.split()).strip()
         if len(clean_topic) < 2:
             raise ValueError("Topic must contain at least two non-whitespace characters")
-        policy = get_language_policy(education_level)
+        policy = apply_language_mode(get_language_policy(education_level), language_mode)
         evidence, evidence_ids = _prepare_evidence(evidence_sources)
         if self.settings.content_provider.lower() != "openai":
             raise ValueError("CONTENT_PROVIDER currently supports only openai")
@@ -213,11 +244,13 @@ class ContentGenerationService:
             "scope": scope,
             "topic": clean_topic,
             "education_level": education_level,
+            "language_mode": language_mode,
             "language_policy": policy.model_dump(),
             "evidence_sources": evidence,
             "output_contract": {
                 "topic": "string",
                 "education_level": "string",
+                "language_mode": language_mode,
                 "language_policy": policy.model_dump(),
                 "estimated_duration_seconds": "positive integer: estimated from full narration, no duration target",
                 "scenes": [{
