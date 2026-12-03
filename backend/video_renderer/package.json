@@ -15,5 +15,8 @@
     "react-dom": "19.2.0",
     "remotion": "4.0.548",
     "typescript": "5.9.3"
+  },
+  "overrides": {
+    "ws": "8.23.1"
   }
 }
