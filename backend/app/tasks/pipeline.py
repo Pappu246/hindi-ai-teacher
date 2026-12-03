@@ -7,6 +7,8 @@ from uuid import UUID
 import asyncpg
 import httpx
 from app.core.config import get_settings
+from app.core.database import db_ssl_mode
+from app.services.deletion import DeletionService
 from app.services.pipeline import Pipeline, Cancelled, NeedsReview
 from app.tasks.celery_app import celery_app
 
@@ -62,7 +64,7 @@ class PostgresStore:
 
 
 async def execute(job_id: str):
-    connection = await asyncpg.connect(get_settings().supabase_db_url, ssl="require")
+    connection = await asyncpg.connect(get_settings().supabase_db_url, ssl=db_ssl_mode())
     identifier = UUID(job_id)
     try:
         # Session lock survives transactions, but is released automatically on worker crash.
@@ -121,7 +123,7 @@ def generate_topic(self, job_id: str):
 
 
 async def mark_failed(job_id):
-    connection = await asyncpg.connect(get_settings().supabase_db_url, ssl="require")
+    connection = await asyncpg.connect(get_settings().supabase_db_url, ssl=db_ssl_mode())
     try:
         await connection.execute("UPDATE public.generation_jobs SET status='failed', error_message='Processing failed. Correct configuration or provider issue and resume; checkpoints retained.', updated_at=now() WHERE id=$1 AND status='retrying'", UUID(job_id))
     finally:
@@ -129,7 +131,7 @@ async def mark_failed(job_id):
 
 
 async def queued_jobs():
-    connection = await asyncpg.connect(get_settings().supabase_db_url, ssl="require")
+    connection = await asyncpg.connect(get_settings().supabase_db_url, ssl=db_ssl_mode())
     try:
         return await connection.fetch("""SELECT id FROM public.generation_jobs WHERE status='queued' OR
             (status IN ('planning','researching','drafting','verifying','tts','rendering','validating','retrying')
@@ -145,3 +147,32 @@ def dispatch():
     for row in rows:
         generate_topic.delay(str(row["id"]))
     return len(rows)
+
+
+async def retention_sweep():
+    """Delete terminal jobs older than the configured retention window."""
+    days = get_settings().retention_days
+    if days <= 0:
+        return {"retention_days": 0, "deleted": 0, "disabled": True}
+    connection = await asyncpg.connect(get_settings().supabase_db_url, ssl=db_ssl_mode())
+    try:
+        rows = await connection.fetch(
+            """SELECT id, user_id FROM public.generation_jobs
+               WHERE status IN ('completed','failed','cancelled')
+                 AND updated_at < now() - make_interval(secs => $1 * 86400)""",
+            days,
+        )
+        deletion = DeletionService()
+        deleted = 0
+        for row in rows:
+            result = await deletion.delete_job(connection, row["id"], str(row["user_id"]))
+            if result.get("deleted"):
+                deleted += 1
+        return {"retention_days": days, "deleted": deleted}
+    finally:
+        await connection.close()
+
+
+@celery_app.task(name="hindi_ai_teacher.retention_sweep")
+def run_retention_sweep():
+    return asyncio.run(retention_sweep())

@@ -16,6 +16,15 @@ class Settings(BaseSettings):
     supabase_service_role_key: str | None = None
     supabase_db_url: str | None = None
     supabase_storage_bucket: str = "generated-media"
+    # Postgres TLS mode: require | verify-ca | verify-full. verify-full also
+    # validates the certificate chain and hostname.
+    supabase_db_ssl_mode: str = "verify-full"
+
+    quota_max_active_jobs: int = 5
+    quota_daily_jobs: int = 20
+
+    # Retention: delete terminal jobs older than this many days. 0 disables.
+    retention_days: int = 90
 
     research_provider: str = "tavily"
     tavily_api_key: str | None = None

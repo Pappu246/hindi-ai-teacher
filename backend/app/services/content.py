@@ -150,6 +150,33 @@ def _validate_citations(script: GeneratedScript, evidence_ids: set[str]) -> Gene
     return script
 
 
+def _validate_formula_tags(script: GeneratedScript) -> GeneratedScript:
+    """Formula tags must be balanced and non-empty so TTS can pronounce them."""
+    for scene in script.scenes:
+        narration = scene.narration
+        if narration.count("<formula>") != narration.count("</formula>"):
+            raise ValueError(f"Scene {scene.scene_number} has unbalanced <formula> tags")
+        for start, end in _formula_spans(narration):
+            inner = narration[start:end]
+            if not inner.strip():
+                raise ValueError(f"Scene {scene.scene_number} has an empty <formula> tag")
+    return script
+
+
+def _formula_spans(text: str) -> list[tuple[int, int]]:
+    spans: list[tuple[int, int]] = []
+    cursor = 0
+    while True:
+        start = text.find("<formula>", cursor)
+        if start == -1:
+            return spans
+        end = text.find("</formula>", start)
+        if end == -1:
+            return spans
+        spans.append((start + len("<formula>"), end))
+        cursor = end + len("</formula>")
+
+
 class ContentGenerationService:
     """Generate and validate a scene-wise teacher script using an OpenAI-compatible API."""
 
@@ -196,7 +223,7 @@ class ContentGenerationService:
                 "scenes": [{
                     "scene_number": "sequential integer starting at 1",
                     "title": "string",
-                    "narration": "teacher-style Hindi/Hinglish voice-over",
+                    "narration": "teacher-style Hindi/Hinglish voice-over; wrap any formula or equation in balanced <formula>...</formula> tags",
                     "on_screen_text": ["short slide text"],
                     "visual_description": "simple diagram or slide direction",
                     "duration_seconds": "positive integer estimated from narration; no duration limit",
@@ -240,6 +267,7 @@ class ContentGenerationService:
             if script.language_policy != policy:
                 raise ValueError("Generated language policy does not match the application policy")
             _validate_citations(script, evidence_ids)
+            _validate_formula_tags(script)
         except (ValidationError, ValueError) as exc:
             logger.warning("Generated teacher script failed schema/evidence validation: %s", exc)
             raise ValueError(f"Generated script failed validation: {exc}") from exc

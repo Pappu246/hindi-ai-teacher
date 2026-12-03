@@ -70,3 +70,18 @@ class QuizResult(BaseModel):
     id: UUID
     status: str
     questions: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class TopicSummary(BaseModel):
+    id: UUID
+    topic: str
+    education_level: str
+    language_mode: str
+    status: str
+    created_at: datetime
+    updated_at: datetime
+    duration_seconds: float | None = None
+
+
+class TopicList(BaseModel):
+    topics: list[TopicSummary]

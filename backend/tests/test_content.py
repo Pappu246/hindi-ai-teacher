@@ -8,6 +8,7 @@ from app.services.content import (
     ContentGenerationService,
     GeneratedScript,
     _prepare_evidence,
+    _validate_formula_tags,
     get_language_policy,
 )
 
@@ -77,6 +78,26 @@ def test_script_schema_rejects_non_sequential_scenes() -> None:
     payload["scenes"][1]["scene_number"] = 4
     with pytest.raises(ValueError):
         GeneratedScript.model_validate(payload)
+
+
+def test_formula_tags_balanced_pass() -> None:
+    script = GeneratedScript.model_validate(valid_response())
+    script.scenes[0].narration = "श्रेणी का सूत्र <formula>a + b = c</formula> है।"
+    assert _validate_formula_tags(script) is script
+
+
+def test_formula_tags_unbalanced_rejected() -> None:
+    script = GeneratedScript.model_validate(valid_response())
+    script.scenes[0].narration = "श्रेणी का सूत्र <formula>a + b = c है।"
+    with pytest.raises(ValueError, match="unbalanced"):
+        _validate_formula_tags(script)
+
+
+def test_formula_tags_empty_rejected() -> None:
+    script = GeneratedScript.model_validate(valid_response())
+    script.scenes[0].narration = "श्रेणी का सूत्र <formula></formula> है।"
+    with pytest.raises(ValueError, match="empty"):
+        _validate_formula_tags(script)
 
 
 def test_script_schema_rejects_wrong_language_policy() -> None:

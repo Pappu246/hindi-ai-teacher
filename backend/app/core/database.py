@@ -19,6 +19,12 @@ class DatabaseUnavailable(RuntimeError):
     """Raised when the PostgreSQL connection is not configured or available."""
 
 
+def db_ssl_mode() -> str:
+    """TLS mode for Postgres connections; defaults to full certificate+host validation."""
+    mode = (get_settings().supabase_db_ssl_mode or "verify-full").strip().lower()
+    return mode if mode in {"require", "verify-ca", "verify-full"} else "verify-full"
+
+
 class Database:
     def __init__(self) -> None:
         self.pool: asyncpg.Pool | None = None
@@ -33,7 +39,7 @@ class Database:
             min_size=1,
             max_size=10,
             command_timeout=15,
-            ssl="require",
+            ssl=db_ssl_mode(),
             init=_configure_connection,
         )
         logger.info("Connected to Supabase PostgreSQL")

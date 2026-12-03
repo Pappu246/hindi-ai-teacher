@@ -16,6 +16,8 @@ Create as many scenes as teaching requires with sequential scene_number values. 
 - duration_seconds estimated from narration, without a minimum or maximum lesson duration;
 - citation_ids containing one or more exact source_id values from evidence_sources.
 
+Whenever narration contains a mathematical formula or equation, wrap exactly the formula text in <formula>...</formula> tags so the speech synthesizer can pronounce it correctly. Tags must be balanced and never empty, and must not wrap ordinary prose.
+
 Every factual scene must cite the evidence that supports it. Do not cite a source that does not support the scene. The citations array must contain only sources actually cited by scenes, and must copy their source_id, title, URL, and publisher exactly from the evidence_sources.
 
 Include exactly three short revision_questions, each with question, answer, and explanation. Questions must test the core concept and must be answerable from the generated script.

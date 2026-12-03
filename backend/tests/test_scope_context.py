@@ -170,7 +170,7 @@ async def test_pipeline_forwards_syllabus_context_and_separates_both_cache_keys(
             }
 
     class NoResearch:
-        async def search(self, query, level):
+        async def search(self, query, level, *, queries=None):
             return []
 
     context_a = ScopeContext(
@@ -244,7 +244,7 @@ async def test_invalid_persisted_scope_context_blocks_before_planning(scope_cont
         def __init__(self):
             self.calls = 0
 
-        async def search(self, query, level):
+        async def search(self, query, level, *, queries=None):
             self.calls += 1
             return []
 
@@ -302,7 +302,7 @@ async def test_invalid_generated_scope_plan_is_recorded_as_needs_review_before_r
         def __init__(self):
             self.calls = 0
 
-        async def search(self, query, level):
+        async def search(self, query, level, *, queries=None):
             self.calls += 1
             return []
 
@@ -350,9 +350,35 @@ async def test_create_topic_persists_scope_context_as_jsonb(monkeypatch):
     )
     job_id = uuid4()
 
+    class _Tx:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc):
+            return False
+
     class Pool:
         query = ""
         args = ()
+
+        def acquire(self):
+            return self
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc):
+            return False
+
+        def transaction(self):
+            return _Tx()
+
+        async def fetchval(self, query, *args):
+            if "pg_advisory_xact_lock" in query:
+                return True
+            if "status = ANY" in query or "created_at >=" in query:
+                return 0
+            raise AssertionError(f"Unexpected fetchval: {query}")
 
         async def fetchrow(self, query, *args):
             self.query, self.args = query, args
@@ -555,7 +581,7 @@ async def test_pipeline_propagates_retryable_scope_provider_failures(failure, st
         def __init__(self):
             self.calls = 0
 
-        async def search(self, query, level):
+        async def search(self, query, level, *, queries=None):
             self.calls += 1
             return []
 

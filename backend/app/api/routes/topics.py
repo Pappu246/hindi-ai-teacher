@@ -9,7 +9,9 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.api.dependencies import get_current_user
 from app.core.database import get_db_pool
-from app.schemas.topics import NotesResult, QuizResult, TopicCreate, TopicCreated, TopicStatus, VideoResult
+from app.schemas.topics import NotesResult, QuizResult, TopicCreate, TopicCreated, TopicList, TopicStatus, VideoResult
+from app.services.deletion import DeletionService
+from app.services.quotas import QuotaExceeded, QuotaService
 from app.services.storage import create_signed_storage_url
 
 router = APIRouter(prefix="/api/topics", tags=["topics"])
@@ -39,19 +41,23 @@ async def create_topic(
     user: dict[str, Any] = Depends(get_current_user),
     pool: asyncpg.Pool = Depends(get_db_pool),
 ) -> dict[str, Any]:
-    row = await pool.fetchrow(
-        """
-        INSERT INTO public.generation_jobs
-            (user_id, topic, education_level, language_mode, scope_context, status)
-        VALUES ($1, $2, $3, $4, $5::jsonb, 'queued')
-        RETURNING id, topic, education_level, language_mode, status, created_at
-        """,
-        user["id"],
-        payload.topic.strip(),
-        payload.education_level,
-        payload.language_mode,
-        json.dumps(payload.scope_context.model_dump(), ensure_ascii=False),
-    )
+    quotas = QuotaService()
+    async with pool.acquire() as connection:
+        async with connection.transaction():
+            try:
+                row = await quotas.check_and_reserve(
+                    connection,
+                    user["id"],
+                    topic=payload.topic.strip(),
+                    education_level=payload.education_level,
+                    language_mode=payload.language_mode,
+                    scope_context_json=json.dumps(payload.scope_context.model_dump(), ensure_ascii=False),
+                )
+            except QuotaExceeded as exc:
+                raise HTTPException(
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                    detail=f"Generation quota exceeded: {exc}",
+                ) from exc
     # DB row is a durable queue intent; beat recovers even if broker publish fails.
     try:
         from app.tasks.pipeline import generate_topic
@@ -59,6 +65,26 @@ async def create_topic(
     except Exception:
         logging.getLogger(__name__).exception("Queue publish delayed; dispatcher will recover job")
     return dict(row)
+
+
+@router.get("", response_model=TopicList)
+async def list_topics(
+    user: dict[str, Any] = Depends(get_current_user),
+    pool: asyncpg.Pool = Depends(get_db_pool),
+) -> dict[str, Any]:
+    """List the current student's generation jobs, newest first."""
+    rows = await pool.fetch(
+        """
+        SELECT id, topic, education_level, language_mode, status,
+               created_at, updated_at, duration_seconds
+        FROM public.generation_jobs
+        WHERE user_id = $1
+        ORDER BY created_at DESC
+        LIMIT 100
+        """,
+        user["id"],
+    )
+    return {"topics": [dict(row) for row in rows]}
 
 
 @router.get("/{topic_id}/status", response_model=TopicStatus)
@@ -162,3 +188,25 @@ async def resume_topic(topic_id: UUID, user: dict[str, Any] = Depends(get_curren
             await connection.execute("UPDATE public.generation_jobs SET status='queued', cancel_requested=false, error_message=NULL, updated_at=now() WHERE id=$1", topic_id)
     # The durable dispatcher will publish this queued job.
     return {"id": topic_id, "status": "queued"}
+
+
+@router.delete("/{topic_id}", status_code=200)
+async def delete_topic(
+    topic_id: UUID,
+    user: dict[str, Any] = Depends(get_current_user),
+    pool: asyncpg.Pool = Depends(get_db_pool),
+) -> dict[str, Any]:
+    """Delete one owned job and its artifacts. Storage cleanup is best-effort."""
+    result = await DeletionService().delete_job(pool, topic_id, user["id"])
+    if not result["deleted"]:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
+    return result
+
+
+@router.delete("", status_code=200)
+async def delete_all_topics(
+    user: dict[str, Any] = Depends(get_current_user),
+    pool: asyncpg.Pool = Depends(get_db_pool),
+) -> dict[str, Any]:
+    """Purge every generation job owned by the current student."""
+    return await DeletionService().delete_user_jobs(pool, user["id"])

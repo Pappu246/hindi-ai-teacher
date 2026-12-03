@@ -21,7 +21,10 @@ celery_app.conf.update(
     task_acks_late=True,
     worker_prefetch_multiplier=1,
     worker_cancel_long_running_tasks_on_connection_loss=True,
-    beat_schedule={"recover-queued-jobs": {"task": "hindi_ai_teacher.dispatch", "schedule": 30.0}},
+    beat_schedule={
+        "recover-queued-jobs": {"task": "hindi_ai_teacher.dispatch", "schedule": 30.0},
+        "retention-sweep": {"task": "hindi_ai_teacher.retention_sweep", "schedule": 86400.0},
+    },
     broker_transport_options={"visibility_timeout": 3600},
 )
 

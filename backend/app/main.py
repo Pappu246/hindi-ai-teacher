@@ -48,7 +48,18 @@ async def database_unavailable_handler(_: Request, exc: DatabaseUnavailable) -> 
 
 @app.get("/health", tags=["health"])
 async def health_check() -> dict[str, str]:
-    return {"status": "ok", "service": settings.app_name}
+    """Report real dependency state, not a static string."""
+    database_status = "unconfigured"
+    if database.pool is not None:
+        try:
+            async with database.pool.acquire() as connection:
+                await connection.fetchval("SELECT 1")
+            database_status = "up"
+        except Exception:  # noqa: BLE001 - health must always respond
+            logger.exception("Health check database probe failed")
+            database_status = "down"
+    status = "ok" if database_status in {"unconfigured", "up"} else "degraded"
+    return {"status": status, "service": settings.app_name, "database": database_status}
 
 
 app.include_router(topics_router)

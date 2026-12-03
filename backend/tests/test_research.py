@@ -8,6 +8,7 @@ from app.services.research import (
     _normalize_result,
     _search_serper,
     _search_tavily,
+    _topic_relevance,
     build_search_queries,
     extract_relevant_content,
     is_trusted_source,
@@ -36,6 +37,16 @@ def test_trusted_source_domains_are_prioritized() -> None:
 
 def test_canonical_url_removes_tracking_parameters() -> None:
     assert _canonical_url("https://Example.com/page/?utm_source=x&fbclid=abc&id=3#part") == "https://example.com/page?id=3"
+
+
+def test_devanagari_topic_produces_relevance_terms() -> None:
+    # A purely Hindi topic must still yield overlap-based relevance, not just
+    # the provider score (regression for ASCII-only term extraction).
+    topic = "सौर ऊर्जा"
+    relevance = _topic_relevance(topic, "सौर ऊर्जा का महत्व", "सौर ऊर्जा का विवरण और उपयोग", 0.9)
+    assert relevance > 0.5
+    hindi_only = _topic_relevance(topic, topic, "सौर ऊर्जा का विवरण", 0.9)
+    assert hindi_only > 0.5
 
 
 def test_extract_relevant_content_strips_markup_and_normalizes_space() -> None:

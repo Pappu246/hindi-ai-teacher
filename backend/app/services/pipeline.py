@@ -150,13 +150,16 @@ class Pipeline:
 
             async def research():
                 sources = {}
-                for query in subtopic["research_queries"]:
-                    for source in await self.research.search(query, level):
-                        if source.trust_score < 1:
-                            continue
-                        item = source.to_dict()
-                        item["source_id"] = "src-" + fingerprint(item["url"])[:20]
-                        sources[item["source_id"]] = item
+                # One provider call per subtopic: pass the subtopic's own
+                # queries through instead of re-wrapping each into three more.
+                for source in await self.research.search(
+                    subtopic["title"], level, queries=subtopic["research_queries"]
+                ):
+                    if source.trust_score < 1:
+                        continue
+                    item = source.to_dict()
+                    item["source_id"] = "src-" + fingerprint(item["url"])[:20]
+                    sources[item["source_id"]] = item
                 if not sources:
                     report = coverage_report(plan, sections)
                     report["last_failure"] = f"No trusted evidence for {subtopic['id']}"

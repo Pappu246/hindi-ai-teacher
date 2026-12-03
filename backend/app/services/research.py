@@ -36,7 +36,8 @@ TRUSTED_DOMAINS = {
     "noaa.gov",
 }
 TRACKING_PARAMS = {"gclid", "fbclid", "ref", "source"}
-WORD_PATTERN = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9+.#-]{1,}")
+# ASCII + Devanagari so Hindi-first topics produce real relevance terms.
+WORD_PATTERN = re.compile(r"[a-zA-Z0-9ऀ-ॿ][a-zA-Z0-9ऀ-ॿ+.#-]{1,}")
 
 
 @dataclass(slots=True)
@@ -186,8 +187,15 @@ class ResearchService:
     def __init__(self, settings: Settings | None = None) -> None:
         self.settings = settings or get_settings()
 
-    async def search(self, topic: str, education_level: str) -> list[ResearchSource]:
-        queries = build_search_queries(topic, education_level)
+    async def search(
+        self, topic: str, education_level: str, *, queries: list[str] | None = None
+    ) -> list[ResearchSource]:
+        # Callers may pass explicit subtopic queries to avoid multiplying
+        # provider calls; otherwise build the standard focused set.
+        resolved_queries = [q for q in (queries or []) if q and q.strip()]
+        if not resolved_queries:
+            resolved_queries = build_search_queries(topic, education_level)
+        queries = resolved_queries
         provider = self.settings.research_provider.lower()
         if provider not in {"tavily", "serper"}:
             raise ValueError("RESEARCH_PROVIDER must be 'tavily' or 'serper'")

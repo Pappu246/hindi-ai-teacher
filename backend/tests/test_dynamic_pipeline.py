@@ -49,7 +49,7 @@ class FakeProviders:
     async def plan(self, topic, level, *, scope_context=None):
         self.calls['plan'] += 1
         return {"topic": topic, "education_level": level, "scope": "Full relevant conceptual scope", "subtopics": [subtopic(i) for i in range(self.count)], "exclusions": []}
-    async def search(self, query, level):
+    async def search(self, query, level, *, queries=None):
         self.calls['research'] += 1
         return [SimpleNamespace(trust_score=1, to_dict=lambda: {"url":"https://ncert.nic.in/science", "title":"NCERT", "publisher":"NCERT", "content":"Trusted test evidence", "trust_score":1})]
     async def generate_script(self, topic, level, evidence, *, scope):

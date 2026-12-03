@@ -309,7 +309,7 @@ class Reviewer:
 
 class NoResearch:
     def __init__(self): self.calls=0
-    async def search(self,*args): self.calls+=1; return []
+    async def search(self,*args, **kwargs): self.calls+=1; return []
 
 @pytest.mark.asyncio
 async def test_blocked_scope_prevents_research_and_records_audit_failure():
