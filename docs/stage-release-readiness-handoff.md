@@ -13,7 +13,7 @@ Every important change carries a regression test; no existing test was weakened 
 make CI pass. Mocked/local checks are never presented as real infrastructure
 verification.
 
-## Commits (all pushed to the session branch, tip `9ab3535`)
+## Commits (all pushed to the session branch, tip `7771c48`)
 
 | Commit | Stage | Content |
 |---|---|---|
@@ -25,6 +25,9 @@ verification.
 | `5e79196` | 2 | fix: re-check symbolic guard at the delivery gate |
 | `d959396` | 2 | docs: Stage 2 education-correctness audit |
 | `9ab3535` | 2 | docs: delivery-gate note + updated evidence |
+| `d6d44ff` | 2 | docs: R01–R12 re-validation + end-to-end workflow trace |
+| `9c6bcd8` | 2 | docs: security audit (secrets, auth, authz, injection) |
+| `7771c48` | 2 | feat: teacher-reviewed provider-free correctness benchmark |
 
 Nothing merged to `main`. Remote tip independently confirmed via `git ls-remote`.
 
@@ -54,12 +57,18 @@ Summary of the deterministic gates added:
 - **R06 symbolic-formula guard**: `<formula>`-tagged non-numeric equalities fail
   closed to independent mathematical review; also re-checked at the delivery gate so
   a cached `Supported` verdict cannot bypass it.
+- **Teacher-reviewed benchmark** (`docs/teacher-reviewed-benchmark.md`): a
+  provider-free set of teacher-reviewed lesson scenarios validated against the
+  deterministic gates (numeric fact-vs-evidence, formula guards, scope structural
+  minimum, delivery gate, coverage reuse, exactly-3-questions contract). 14 tests.
+  Honestly scoped to deterministic enforcement; LLM-bound properties are not
+  claimed as tested.
 
-## Verification evidence (re-run on committed tip `9ab3535`, not inherited)
+## Verification evidence (re-run on committed tip `7771c48`, not inherited)
 
 | Check | Tool | Result |
 |---|---|---|
-| Backend test suite | `pytest` | **336 passed, 2 skipped** (skips = Noto-font PDF tests, pre-existing) |
+| Backend test suite | `pytest` | **350 passed, 2 skipped** (skips = Noto-font PDF tests, pre-existing) |
 | Backend static | `compileall` | OK |
 | Whitespace | `git diff --check` | clean |
 | Frontend lint | `npm run lint` | clean |
