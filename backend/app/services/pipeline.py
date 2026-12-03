@@ -64,6 +64,17 @@ def require_verified_narration(script: dict, verification: dict) -> None:
             raise NeedsReview("Claim extraction left unverified narration; delivery blocked")
 
 
+def select_revision_questions(sections: list[dict]) -> list[dict]:
+    """Pick exactly three revision questions spread across the whole lesson.
+
+    Selects one question from the first, middle, and last subtopic (by index) so
+    the final lesson carries exactly three questions regardless of how many
+    subtopics contributed candidates. A pure function, independently testable.
+    """
+    questions = [section["script"]["revision_questions"] for section in sections]
+    return [questions[round(i * (len(questions) - 1) / 2)][i] for i in range(3)]
+
+
 class Pipeline:
     def __init__(self, store: Any, *, coverage=None, scope_review=None, research=None, content=None, facts=None, tts=None, video=None, notes=None):
         self.store = store
@@ -240,8 +251,7 @@ class Pipeline:
         combined["citations"] = list(citations.values())
         combined["estimated_duration_seconds"] = sum(s["duration_seconds"] for s in combined["scenes"])
         # Select across the whole lesson, not three questions per subtopic in final output.
-        questions = [s["script"]["revision_questions"] for s in sections]
-        combined["revision_questions"] = [questions[round(i*(len(questions)-1)/2)][i] for i in range(3)]
+        combined["revision_questions"] = select_revision_questions(sections)
         await self.store.progress("tts", {"estimated_duration_seconds": combined["estimated_duration_seconds"],
             "coverage": coverage_report(plan, sections)})
         audio = await self.cached("audio", combined, lambda: self.tts.synthesize_script(job_id, combined, checkpoint=self))
