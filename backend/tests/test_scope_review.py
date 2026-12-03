@@ -326,16 +326,13 @@ class FailingScopeReview(ScopeReviewService):
 
 
 @pytest.mark.asyncio
-async def test_provider_failure_is_persisted_as_needs_review_before_research():
+async def test_provider_timeout_propagates_for_retry_before_research():
     store=Store(); research=NoResearch()
     worker=Pipeline(store,coverage=Planner(),scope_review=FailingScopeReview(),research=research)
-    with pytest.raises(NeedsReview,match="scope validation failed"):
+    with pytest.raises(httpx.ReadTimeout, match="simulated provider timeout"):
         await worker.run({"id":str(uuid4()),"topic":"Binary Search","education_level":"class_11_12"})
     assert research.calls==0
-    assert any(
-        stage=="needs_review" and details.get("scope_gate")=="blocked"
-        for stage,details in store.events
-    )
+    assert not any(stage=="needs_review" for stage,_ in store.events)
 
 
 @pytest.mark.asyncio
