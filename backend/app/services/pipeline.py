@@ -8,7 +8,7 @@ from typing import Any, Awaitable, Callable
 from app.services.content import ContentGenerationService
 from app.services.arithmetic import numeric_equality_issue
 from app.services.coverage import CoverageService, coverage_report
-from app.services.scope_review import ScopeReviewService
+from app.services.scope_review import ScopeReviewService, ScopeValidationError
 from app.services.scope_context import resolve_scope_context
 from app.services.fact_checking import FactCheckingService
 from app.services.research import ResearchService
@@ -129,8 +129,9 @@ class Pipeline:
             )
             # Re-check cached audit identity, schema, references and blocking findings.
             audit = self.scope_review.validate_audit(topic, level, plan, audit)
-        except Exception as exc:
-            # Reviewer/provider/configuration failures must fail closed before research.
+        except ScopeValidationError as exc:
+            # Only validation failures become manual review; transient provider errors
+            # must reach the Celery task unchanged so its retry policy can run.
             error = f"{type(exc).__name__}: {exc}"
             await self.store.progress("needs_review", {
                 "plan": plan, "scope_audit_error": error[:1600], "scope_gate": "blocked",

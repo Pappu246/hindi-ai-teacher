@@ -475,3 +475,105 @@ async def test_scope_reviewer_keeps_permanent_provider_http_errors_fail_closed()
 
     with pytest.raises(ScopeValidationError, match="manual review"):
         await reviewer.review("Graph Theory", "graduation", plan)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "failure,status",
+    [("timeout", None), ("http_status", 429), ("http_status", 503)],
+)
+async def test_pipeline_propagates_retryable_scope_provider_failures(failure, status):
+    import httpx
+    from uuid import uuid4
+
+    from app.services.pipeline import Pipeline
+    from app.services.scope_review import ScopeReviewService
+
+    plan = {
+        "topic": "Graph Theory",
+        "education_level": "graduation",
+        "scope": "Teach core graph theory concepts and representations.",
+        "subtopics": [{
+            "id": "graphs",
+            "title": "Graph representations",
+            "research_queries": ["graph representations adjacency matrix list"],
+            "objectives": [{
+                "id": "representations",
+                "kind": "concept",
+                "description": "Represent graphs using adjacency lists and matrices",
+            }],
+        }],
+        "exclusions": [],
+    }
+
+    request = httpx.Request("POST", "https://mock-provider.invalid/v1/chat/completions")
+    if failure == "timeout":
+        provider_error = httpx.ReadTimeout("temporary provider timeout", request=request)
+    else:
+        response = httpx.Response(status, request=request)
+        provider_error = httpx.HTTPStatusError(
+            f"temporary provider HTTP {status}", request=request, response=response
+        )
+
+    class Store:
+        def __init__(self):
+            self.values = {}
+            self.events = []
+
+        async def check_cancelled(self):
+            return None
+
+        async def get(self, key):
+            return self.values.get(key)
+
+        async def put(self, key, value):
+            self.values[key] = value
+
+        async def replace(self, key, value):
+            self.values[key] = value
+
+        async def progress(self, stage, details):
+            self.events.append((stage, details))
+
+    class Planner:
+        async def plan(self, topic, level, *, scope_context=None):
+            return plan
+
+    class Reviewer:
+        VERSION = ScopeReviewService.VERSION
+
+        def validate_plan(self, topic, level, value):
+            return ScopeReviewService.validate_plan(topic, level, value)
+
+        def validate_audit(self, topic, level, value, audit):
+            return ScopeReviewService.validate_audit(topic, level, value, audit)
+
+        async def review(self, topic, level, value, scope_context=None):
+            raise provider_error
+
+    class Research:
+        def __init__(self):
+            self.calls = 0
+
+        async def search(self, query, level):
+            self.calls += 1
+            return []
+
+    store, research = Store(), Research()
+    worker = Pipeline(
+        store,
+        coverage=Planner(),
+        scope_review=Reviewer(),
+        research=research,
+    )
+
+    with pytest.raises(type(provider_error)) as caught:
+        await worker.run({
+            "id": str(uuid4()),
+            "topic": "Graph Theory",
+            "education_level": "graduation",
+        })
+
+    assert caught.value is provider_error
+    assert research.calls == 0
+    assert not any(stage == "needs_review" for stage, _ in store.events)
