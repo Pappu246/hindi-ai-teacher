@@ -74,6 +74,9 @@ arithmetic grammar and must not be published as auto-verified.
 - Free-form derivations in prose remain LLM-bounded (not deterministically detectable).
 - Wired into `_apply_verdicts` after the arithmetic guard; `None` means "not flagged",
   not "proven correct".
+- Also re-checked at the delivery gate `require_verified_narration` (`pipeline.py`),
+  alongside the existing arithmetic re-check, so a cached Supported verdict cannot
+  bypass the new symbolic guard. Pure numeric tagged formulas still pass.
 
 ## Fix matrix
 
@@ -81,11 +84,11 @@ arithmetic grammar and must not be published as auto-verified.
 |---|---|---|
 | F-04 | `language_mode` applied end-to-end: `apply_language_mode` override table, `generate_script` computes policy through it, `GeneratedScript` validates policy == level+mode, pipeline threads `job["language_mode"]` incl. cache key. 6 content regression tests; default `hi-en` preserves prior behaviour. | Mode is a content-policy switch; not a correctness proof. |
 | R05 (numeric) | `numeric_claim_disagreement`: a Supported quantity claim whose value is absent from every valid excerpt is downgraded to `Needs More Evidence`. Bounded, no eval/model calls. 10 unit + integration tests. | Value-presence, not general entailment. Paraphrase/derived values remain LLM-bounded. |
-| R06 (symbolic) | `symbolic_formula_issue`: `<formula>`-tagged non-numeric equalities fail closed to independent mathematical review. 9 unit + integration tests. | Only tagged formulas; prose derivations remain LLM-bounded. |
+| R06 (symbolic) | `symbolic_formula_issue`: `<formula>`-tagged non-numeric equalities fail closed to independent mathematical review. 11 unit + integration + delivery-gate tests. | Only tagged formulas; prose derivations remain LLM-bounded. |
 
 ## Regression evidence
 
-- Backend suite on session branch tip `563fe27`: **334 passed, 2 skipped**
+- Backend suite on session branch tip `5e79196`: **336 passed, 2 skipped**
   (baseline at Stage 1 tip `7fa3a84`: 310 passed, 2 skipped). The 2 skips are
   font-dependent PDF tests (Noto fonts unavailable in the sandbox) and predate Stage 2.
 - `compileall` over `app` and `tests`: OK.
@@ -111,8 +114,8 @@ arithmetic grammar and must not be published as auto-verified.
 
 ## Provenance and workflow
 
-- All work on session branch `arena/b5a2fe22-hindi-ai-teacher`; two Stage 2 commits
-  (`75881cc`, `563fe27`) pushed to the remote branch. Nothing merged to `main`, no
-  force push, no PR update, no deploy, no migration.
-- Independent verification: `git ls-remote` confirms remote tip `563fe27`; local tree
+- All work on session branch `arena/b5a2fe22-hindi-ai-teacher`; three Stage 2 commits
+  (`75881cc`, `563fe27`, `5e79196`) pushed to the remote branch. Nothing merged to
+  `main`, no force push, no PR update, no deploy, no migration.
+- Independent verification: `git ls-remote` confirms remote tip `5e79196`; local tree
   clean; tests re-run on the committed tip.
