@@ -1,4 +1,5 @@
 """Fail-closed symbolic/unit-formula guard regressions."""
+import pytest
 from app.services.arithmetic import symbolic_formula_issue
 from app.services.fact_checking import (
     ClaimVerdict,
@@ -6,6 +7,7 @@ from app.services.fact_checking import (
     ExtractedClaim,
     _apply_verdicts,
 )
+from app.services.pipeline import require_verified_narration, NeedsReview
 
 
 def test_tagged_numeric_formula_not_flagged():
@@ -75,3 +77,28 @@ def test_apply_verdicts_keeps_verifiable_numeric_formula():
     result = _run("<formula>2 + 2 = 4</formula>")
     assert result.claims[0]["status"] == "Supported"
     assert result.status == "passed"
+
+
+def _cached_passed(claim_text: str) -> dict:
+    # Mimic a cached "passed" verification: a Supported verdict that predates
+    # the symbolic guard and must still be blocked at the delivery gate.
+    return {
+        "status": "passed",
+        "citation_accuracy": True,
+        "claims": [
+            {"claim_id": "c1", "scene_number": 1, "claim_text": claim_text,
+             "status": "Supported", "citation_ids": ["src"]}
+        ],
+        "script": {"scenes": [{"scene_number": 1, "narration": claim_text}]},
+    }
+
+
+def test_delivery_gate_blocks_cached_supported_symbolic_formula():
+    script = {"scenes": [{"scene_number": 1, "narration": "<formula>E = m * c^2</formula>"}]}
+    with pytest.raises(NeedsReview, match="independent"):
+        require_verified_narration(script, _cached_passed("<formula>E = m * c^2</formula>"))
+
+
+def test_delivery_gate_allows_cached_supported_numeric_formula():
+    script = {"scenes": [{"scene_number": 1, "narration": "<formula>2 + 2 = 4</formula>"}]}
+    require_verified_narration(script, _cached_passed("<formula>2 + 2 = 4</formula>"))

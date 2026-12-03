@@ -6,7 +6,7 @@ import json
 import re
 from typing import Any, Awaitable, Callable
 from app.services.content import ContentGenerationService
-from app.services.arithmetic import numeric_equality_issue
+from app.services.arithmetic import numeric_equality_issue, symbolic_formula_issue
 from app.services.coverage import CoverageService, coverage_report
 from app.services.scope_review import ScopeReviewService, ScopeValidationError
 from app.services.scope_context import resolve_scope_context
@@ -38,6 +38,11 @@ def require_verified_narration(script: dict, verification: dict) -> None:
         arithmetic_issue = numeric_equality_issue(claim["claim_text"])
         if arithmetic_issue:
             raise NeedsReview(arithmetic_issue)
+        # Same rationale: a cached Supported verdict must not bypass the new
+        # symbolic/unit-formula guard. Re-checkable from claim text alone.
+        symbolic_issue = symbolic_formula_issue(claim["claim_text"])
+        if symbolic_issue:
+            raise NeedsReview(symbolic_issue)
     for scene in script["scenes"]:
         text = scene["narration"]
         covered = bytearray(len(text))
