@@ -63,11 +63,14 @@ def check_sarvam(key: str | None) -> tuple[str, str]:
     if not key:
         return "MISSING", "SARVAM_API_KEY not set"
     try:
-        # Real synthesis call with the tiniest possible Hindi text.
+        # Must match the app's actual SarvamTTSService call exactly:
+        # endpoint https://api.sarvam.ai/text-to-speech (NO /v1) and the
+        # api-subscription-key header. A wrong URL returns 404 (not auth
+        # failure); a bad key returns 403.
         r = httpx.post(
-            "https://api.sarvam.ai/v1/text-to-speech",
+            "https://api.sarvam.ai/text-to-speech",
             headers={
-                "Authorization": f"Bearer {key}",
+                "api-subscription-key": key,
                 "Content-Type": "application/json",
             },
             json={
@@ -79,8 +82,10 @@ def check_sarvam(key: str | None) -> tuple[str, str]:
         )
         if r.status_code == 200:
             return "OK", "Sarvam key valid (audio synthesized)"
-        if r.status_code == 401:
-            return "FAIL", "Sarvam key rejected (401) — invalid or revoked"
+        if r.status_code == 403:
+            return "FAIL", "Sarvam key rejected (403) — invalid or not verified"
+        if r.status_code == 404:
+            return "FAIL", "Sarvam endpoint 404 — check script URL mismatch"
         if r.status_code == 429:
             return "FAIL", "Sarvam quota exhausted (429) — check free-tier limit"
         return "FAIL", f"Sarvam returned {r.status_code}: {r.text[:120]}"
