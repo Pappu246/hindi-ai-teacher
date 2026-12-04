@@ -103,6 +103,16 @@ needed.
   load, Storage deletion/CORS, worker crash-recovery, Docker non-root runtime
   behaviour, staging/production acceptance.
 
+## Prepared next phase: live-infrastructure verification
+
+The 8 currently-unverified items and the MVP acceptance are prepared for the
+live phase in [`live-verification-runbook.md`](live-verification-runbook.md):
+each item has prerequisites, an exact command, pass criteria, fail/triage, and
+risk notes, plus an outcome log and release gate. Executable env-guarded
+harnesses (`backend/tests/test_live_verification.py`) run the provider,
+TTS, and Postgres-concurrency items against real infra and skip with a
+`BLOCKED` reason when infra is absent (350 passed, 5 skipped locally).
+
 ## Release decision
 
 **Not ready for merge/deploy.** The deterministic correctness and security gates are
