@@ -111,7 +111,12 @@ each item has prerequisites, an exact command, pass criteria, fail/triage, and
 risk notes, plus an outcome log and release gate. Executable env-guarded
 harnesses (`backend/tests/test_live_verification.py`) run the provider,
 TTS, and Postgres-concurrency items against real infra and skip with a
-`BLOCKED` reason when infra is absent (350 passed, 5 skipped locally).
+`BLOCKED` reason when infra is absent (353 passed, 5 skipped locally). A
+staging deploy is prepared in [`staging-deployment-checklist.md`](staging-deployment-checklist.md)
+(prerequisites, infra/DB, build & deploy, configuration, smoke checks mapped to
+the runbook, rollback, security pre-flight, go-live gate), plus an end-to-end
+MVP deliverable-contract test through the real pipeline code
+(`backend/tests/test_mvp_deliverable_contract.py`).
 
 ## Release decision
 
