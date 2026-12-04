@@ -159,7 +159,10 @@ Celery beat to prove end-to-end; the SQL primitives and schema are verified live
 media/subtitle/PDF delivery via signed URLs.
 
 **Prerequisite:** Real Supabase Storage buckets with configured CORS; signed-URL
-generation working.
+generation working. (**Bucket `generated-media` provisioned 2026-12-04** on
+project `lyijeznstkfhmvvwdzig`, private. Remaining: object-level CORS/signed-URL/
+upload-delete verification needs the backend running or direct network access to
+the Supabase Storage endpoint — not reachable from the build sandbox.)
 
 **Command:** Complete a job, fetch the video/subtitles/PDF via the API, then delete
 the job and confirm storage cleanup.

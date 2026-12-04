@@ -13,9 +13,12 @@ treat a build success as a deploy success — verify runtime behavior.
 
 - [ ] **Supabase project** provisioned (Postgres, Auth, Storage) with a service-role
       key and anon key.
-- [ ] **Storage buckets** created for video, subtitles (SRT + VTT), and PDF notes;
-      CORS policy configured to allow the app origin for `crossOrigin="anonymous"`
-      video/VTT loading (R09).
+- [ ] **Storage bucket** `generated-media` created for video, subtitles (SRT + VTT),
+      and PDF notes; CORS policy configured to allow the app origin for
+      `crossOrigin="anonymous"` video/VTT loading (R09).
+      (**Bucket provisioned 2026-12-04** on project `lyijeznstkfhmvvwdzig`, private
+      — object-level CORS/signed-URL/upload-delete verification still needs the
+      backend running or direct network access to the Supabase Storage endpoint.)
 - [ ] **Redis** available for Celery broker + result backend.
 - [ ] **Provider keys** available: `OPENAI_API_KEY` (content + fact-check),
       `SARVAM_API_KEY` (TTS), research key (`TAVILY_API_KEY` / `SERPER_API_KEY`).
