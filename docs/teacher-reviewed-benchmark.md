@@ -26,6 +26,8 @@ No `OPENAI_API_KEY` or other provider access is required to run it.
 | 3 | History — मंगोल साम्राज्य (class 6_8) | Every subtopic must carry a teachable-core objective (structural scope minimum) | `ScopeReviewService.validate_plan` |
 | 4 | Cross-subject delivery + coverage | Verified narration passes the delivery gate; unverified narration is blocked; reused explanation is partial | `require_verified_narration`, `coverage_report` |
 | 5 | Revision questions | The final lesson carries exactly 3 revision questions spread across subtopics | `select_revision_questions` |
+| 6 | Language mode (F-04) | Each mode (hi / hinglish / hi-en) yields its intended policy; unknown mode rejected | `apply_language_mode`, `get_language_policy` |
+| 7 | Citation provenance | A claim citing a source ID absent from the evidence is rejected; only grounded citations publish | `_apply_verdicts` |
 
 ## Honest boundary
 
@@ -52,8 +54,8 @@ revision questions" contract is independently testable. Behavior is unchanged
 
 ## Results
 
-- Benchmark suite: **14 passed** (`tests/test_teacher_benchmark.py`).
-- Full backend suite: **350 passed, 2 skipped** (baseline before benchmark: 336).
+- Benchmark suite: **20 passed** (`tests/test_teacher_benchmark.py`).
+- Full backend suite: **359 passed, 5 skipped** (baseline before benchmark: 336).
 - The 2 skips are pre-existing Noto-font PDF tests, unrelated to this benchmark.
 
 ## How to run
