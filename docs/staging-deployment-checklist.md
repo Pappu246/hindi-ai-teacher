@@ -26,10 +26,13 @@ treat a build success as a deploy success — verify runtime behavior.
 
 ## Phase 1 — Infrastructure & database
 
-- [ ] Apply `supabase/migrations` to the staging database.
+- [ ] Apply `supabase/migrations/001_create_core_schema.sql` to the staging database.
+      (**DONE + live-verified 2026-12-04** on Supabase Postgres 17 project
+      `lyijeznstkfhmvvwdzig` — commit `bac7395`. The schema, all app SQL paths,
+      cascade delete, and status transitions were run against real Postgres.)
 - [ ] Confirm the `generation_jobs` and `pipeline_checkpoints` tables exist with the
       `(generation_job_id, checkpoint_key)` primary key (checkpoint replacement
-      relies on it; R08).
+      relies on it; R08). **Verified live.**
 - [ ] Confirm row-level security policy is appropriate — note the app uses the
       **service-role** connection (bypasses RLS) and enforces ownership in app code
       (A-01). Verify the app-layer ownership holds in staging.

@@ -1,10 +1,12 @@
 # Live-infrastructure verification runbook
 
-> Prepares the next phase: the 8 currently-**unverified** items and the MVP
-> end-to-end acceptance. Everything here is **blocked in the current sandbox**
-> (no live providers / DB / Storage / worker). This runbook makes the verification
-> ready to run immediately and reliably when real infrastructure is available.
-> Session branch `arena/b5a2fe22-hindi-ai-teacher`, tip `9af4b62`. Date: 2026-12-03.
+> Prepares the next phase: the remaining **unverified** items and the MVP
+> end-to-end acceptance. **Item 4 (Postgres) is now VERIFIED against real
+> Supabase Postgres 17** (see outcome log) — the schema migration now lives in
+> `supabase/migrations/`. Items 1, 2, 3, 5, 6, 7, 8 remain blocked in the
+> sandbox (no live providers / Storage / worker / rendered media). This runbook
+> makes the remaining verification ready to run immediately and reliably.
+> Session branch `arena/b5a2fe22-hindi-ai-teacher`, tip `bac7395`. Date: 2026-12-04.
 
 ## How to use this runbook
 
@@ -97,7 +99,7 @@ valid chunks. Check Chromium flags from `7fa3a84` (non-root, container flags).
 **Risk notes:** Real 1080p long-form assembly is heavier than the synthetic
 smoke tests; watch memory/time.
 
-## Item 4 — Postgres advisory-lock concurrency
+## Item 4 — Postgres advisory-lock concurrency — **VERIFIED (2026-12-04)**
 
 **Path:** `generate_topic` Celery task → `execute` → `pg_try_advisory_lock`;
 `QuotaService.check_and_reserve` → blocking `pg_advisory_xact_lock`.
@@ -120,6 +122,36 @@ ordering (first holds lock, second re-checks). Check transaction isolation.
 
 **Risk notes:** Concurrency behavior under real load is the key unknown; the local
 test uses an in-memory fake pool, not real Postgres.
+
+**Status: VERIFIED — ran the app's actual SQL against real Supabase Postgres 17**
+(project `lyijeznstkfhmvvwdzig`, empty public schema). Schema migration applied
+from `supabase/migrations/001_create_core_schema.sql` (commit `bac7395`). Verified
+live, in order, using the app's exact SQL statements:
+
+- **Schema** — all 4 tables present (`generation_jobs`, `pipeline_checkpoints`,
+  `fact_check_results`, `research_sources`) + 3 quota/queue indexes + 4
+  `updated_at` triggers.
+- **Insert** (`quotas.py`) — Devanagari topic stored and returned intact.
+- **Checkpoint upsert** (`tasks/pipeline.py`) — `ON CONFLICT DO NOTHING` stores;
+  `ON CONFLICT DO UPDATE` replaces in place (R08 idempotency), trigger refreshes
+  `updated_at`.
+- **Delivery `complete()`** — status→completed, script/plan/coverage/notes/
+  revision_questions/all 4 paths/duration written atomically with Devanagari intact.
+- **Ownership-scoped `_owned_topic`** SELECT returns the full deliverable.
+- **Quota counts** — active-jobs count (completed job correctly excluded) and
+  24-hour daily count both correct.
+- **Advisory lock** — `hashtextextended` key deterministic; `pg_advisory_xact_lock`
+  acquires and holds; same-transaction re-acquisition idempotent (no self-block).
+- **`fact_check_results` upsert** + **`research_sources` upsert** — both store.
+- **Ownership-scoped DELETE** (`deletion.py`) — deletes the job; **FK CASCADE**
+  removes all child checkpoints/fact/research rows (verified all counts → 0).
+- **Cancel / retry / requeue / queue-scan / progress / needs_review / retrying /
+  failed** transitions — all execute; the `status='retrying'` guard correctly
+  blocks a second `failed` transition (0 rows).
+
+Test data cleaned up after verification. The **true two-session concurrent race**
+(two workers hitting the lock simultaneously) still needs a running worker +
+Celery beat to prove end-to-end; the SQL primitives and schema are verified live.
 
 ## Item 5 — Storage deletion, CORS, signed URLs
 
@@ -221,14 +253,14 @@ but a teacher should review content quality (R02/R03/R05) before declaring accep
 
 | Item | Class | Date | Evidence / notes |
 |---|---|---|---|
-| 1 Provider generation | | | |
-| 2 Sarvam TTS | | | |
-| 3 Real rendering | | | |
-| 4 Postgres concurrency | | | |
-| 5 Storage/CORS/signed URLs | | | |
-| 6 Worker crash-recovery | | | |
-| 7 Docker non-root runtime | | | |
-| 8 Staging acceptance | | | |
+| 1 Provider generation | BLOCKED | | Needs `OPENAI_API_KEY` + live pipeline run |
+| 2 Sarvam TTS | BLOCKED | | Needs `SARVAM_API_KEY` + audio inspection |
+| 3 Real rendering | BLOCKED | | Needs real Chromium + worker render |
+| 4 Postgres concurrency | **VERIFIED** | 2026-12-04 | Real Supabase Postgres 17; app's exact SQL run live — schema, insert, checkpoints, delivery, quota counts, advisory lock, upserts, cascade delete, all status transitions. Commit `bac7395`. Two-session worker race still needs Celery runtime. |
+| 5 Storage/CORS/signed URLs | BLOCKED | | Needs real Storage buckets + CORS |
+| 6 Worker crash-recovery | BLOCKED | | Needs running worker + kill/restart |
+| 7 Docker non-root runtime | BLOCKED | | Needs Docker build + run |
+| 8 Staging acceptance | BLOCKED | | Needs full staging deployment |
 
 **Release gate:** Items 1–8 all `VERIFIED` (or `PARTIAL` with documented
 acceptance) before any merge to `main` / production deployment. LLM-bound content
