@@ -64,7 +64,7 @@ async def test_mocked_scene_render_resume_and_subtitle_contract(monkeypatch, dam
     service = VideoAssemblyService(settings, transport=httpx.MockTransport(handler))
     rendered = []
     async def render(props_path, output):
-        props = json.loads(props_path.read_text())
+        props = json.loads(props_path.read_text(encoding="utf-8"))
         assert props['subtitles'][0]['startFrame']==0
         assert props['subtitles'][-1]['endFrame']==props['scenes'][0]['durationInFrames']
         rendered.append(props['scenes'][0]['sceneNumber'])

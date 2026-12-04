@@ -60,6 +60,6 @@ def test_unsupported_numeric_syntax_requires_review_without_expensive_evaluation
 
 def test_redis_default_publication_is_loopback_only():
     from pathlib import Path
-    compose = (Path(__file__).resolve().parents[2] / 'docker-compose.yml').read_text()
+    compose = (Path(__file__).resolve().parents[2] / 'docker-compose.yml').read_text(encoding="utf-8")
     assert '"127.0.0.1:${REDIS_PORT:-6379}:6379"' in compose
     assert '"${REDIS_PORT:-6379}:6379"' not in compose

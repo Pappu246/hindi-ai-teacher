@@ -278,7 +278,7 @@ def test_hindi_pdf_shaping_and_full_notes(tmp_path):
 def test_runtime_and_compatibility_prompts_are_identical():
     root = Path(__file__).resolve().parents[2]
     for prompt in (root/'prompts').glob('*.txt'):
-        assert prompt.read_text()==(root/'backend'/'prompts'/prompt.name).read_text()
+        assert prompt.read_text(encoding="utf-8")==(root/'backend'/'prompts'/prompt.name).read_text(encoding="utf-8")
 
 
 def test_pdf_missing_glyph_fails_instead_of_silently_losing_content(tmp_path):
