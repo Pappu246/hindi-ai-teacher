@@ -259,7 +259,7 @@ class VideoAssemblyService:
             shutil.copyfile(parts[0], destination)
             return
         manifest = destination.with_suffix(".concat.txt")
-        manifest.write_text("".join(f"file '{part.as_posix()}'\n" for part in parts))
+        manifest.write_text("".join(f"file '{part.as_posix()}'\n" for part in parts), encoding="utf-8")
         await self._run("ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(manifest),
                         "-c:a", "pcm_s16le", str(destination))
 
@@ -342,7 +342,7 @@ class VideoAssemblyService:
                                 "audioSrc": audio.relative_to(public_dir).as_posix(), "durationInFrames": frames}],
                             "subtitles": [{"startFrame": c["start_frame"], "endFrame": c["end_frame"], "text": c["text"]} for c in cues]}
                         props_path = work / f"props-{number}.json"
-                        props_path.write_text(json.dumps(props, ensure_ascii=False))
+                        props_path.write_text(json.dumps(props, ensure_ascii=False), encoding="utf-8")
                         await self._render_remotion(props_path, destination)
                         digest = hashlib.sha256(json.dumps([scene, grouped[number]], sort_keys=True).encode()).hexdigest()[:24]
                         storage_path = f"{job_id}/video/chunk-{number}-{digest}.mp4"
@@ -362,7 +362,7 @@ class VideoAssemblyService:
                     durations.append(result["duration"])
                     rendered_parts.append(destination)
                 manifest = work / "video.concat.txt"
-                manifest.write_text("".join(f"file '{part.as_posix()}'\n" for part in rendered_parts))
+                manifest.write_text("".join(f"file '{part.as_posix()}'\n" for part in rendered_parts), encoding="utf-8")
                 assembled = work / "assembled.mp4"
                 await self._run("ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(manifest),
                                 "-c", "copy", str(assembled))
