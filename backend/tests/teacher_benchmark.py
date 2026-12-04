@@ -87,3 +87,26 @@ COVERAGE_REUSED_MUST_BE_PARTIAL = True
 # questions regardless of how many subtopics contributed candidates.
 # ---------------------------------------------------------------------------
 REVISION_QUESTION_COUNT = 3
+
+
+# ---------------------------------------------------------------------------
+# Scenario 6 — Language mode policy (F-04)
+# Teacher review: each language mode must produce its intended policy; an
+# unknown mode must be rejected before any model call.
+# ---------------------------------------------------------------------------
+LANGUAGE_MODE_TOPIC = "Photosynthesis"
+LANGUAGE_MODE_LEVEL = "class_9_10"
+LANGUAGE_MODE_HI_EXPLANATION = "explanation_language == Hindi"
+LANGUAGE_MODE_HINGLISH_EXPLANATION = "explanation_language == Hinglish"
+LANGUAGE_MODE_HI_EN_KEEP_DEFAULT = True
+LANGUAGE_MODE_UNKNOWN_REJECTED = True
+
+# ---------------------------------------------------------------------------
+# Scenario 7 — Citation provenance (cross-subject)
+# Teacher review: a claim citing a source ID not present in the evidence must be
+# rejected; only grounded citations may be published.
+# ---------------------------------------------------------------------------
+CITATION_CLAIM = "पौधे प्रकाश ऊर्जा का उपयोग करके भोजन बनाते हैं।"
+CITATION_EVIDENCE = "पौधे प्रकाश ऊर्जा का उपयोग करके भोजन बनाते हैं।"
+CITATION_UNKNOWN_SOURCE_REJECTED = True
+CITATION_GROUNDED_PASSES = True

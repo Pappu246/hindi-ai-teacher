@@ -15,6 +15,7 @@ from app.services.fact_checking import (
     ExtractedClaim,
     _apply_verdicts,
 )
+from app.services.content import apply_language_mode, get_language_policy
 from app.services.numeric_entailment import numeric_claim_disagreement
 from app.services.pipeline import require_verified_narration, NeedsReview, select_revision_questions
 from app.services.scope_review import ScopeReviewService, ScopeValidationError
@@ -41,6 +42,15 @@ from tests.teacher_benchmark import (
     MATH_WRONG_FORMULA,
     MATH_WRONG_REJECTED,
     REVISION_QUESTION_COUNT,
+    LANGUAGE_MODE_HI_EN_KEEP_DEFAULT,
+    LANGUAGE_MODE_HI_EXPLANATION,
+    LANGUAGE_MODE_HINGLISH_EXPLANATION,
+    LANGUAGE_MODE_LEVEL,
+    LANGUAGE_MODE_UNKNOWN_REJECTED,
+    CITATION_CLAIM,
+    CITATION_EVIDENCE,
+    CITATION_GROUNDED_PASSES,
+    CITATION_UNKNOWN_SOURCE_REJECTED,
     SCIENCE_CLAIM,
     SCIENCE_CONTRADICT_REJECTED,
     SCIENCE_EVIDENCE_CONTRADICT,
@@ -251,3 +261,58 @@ def test_selects_exactly_three_revision_questions():
     assert len(selected) == REVISION_QUESTION_COUNT
     # Selection must be spread across the lesson (distinct subtopics when possible).
     assert len({q["question"] for q in selected}) == REVISION_QUESTION_COUNT
+
+
+# --- Scenario 6: Language mode policy (F-04) -------------------------------
+
+def test_language_mode_hi_produces_hindi_explanation():
+    policy = apply_language_mode(get_language_policy(LANGUAGE_MODE_LEVEL), "hi")
+    assert policy.explanation_language.lower().startswith("hindi")
+
+
+def test_language_mode_hinglish_produces_hinglish_explanation():
+    policy = apply_language_mode(get_language_policy(LANGUAGE_MODE_LEVEL), "hinglish")
+    assert policy.explanation_language.lower().startswith("hinglish")
+
+
+def test_language_mode_hi_en_keeps_level_default():
+    assert LANGUAGE_MODE_HI_EN_KEEP_DEFAULT
+    default = get_language_policy(LANGUAGE_MODE_LEVEL)
+    mode_policy = apply_language_mode(default, "hi-en")
+    assert mode_policy.explanation_language == default.explanation_language
+
+
+def test_language_mode_unknown_is_rejected():
+    assert LANGUAGE_MODE_UNKNOWN_REJECTED
+    try:
+        apply_language_mode(get_language_policy(LANGUAGE_MODE_LEVEL), "klingon")
+    except ValueError:
+        return
+    raise AssertionError("unknown language mode must raise ValueError")
+
+
+# --- Scenario 7: Citation provenance ----------------------------------------
+
+def test_grounded_citation_passes():
+    assert CITATION_GROUNDED_PASSES
+    result = _run_fact_check(CITATION_CLAIM, CITATION_EVIDENCE)
+    assert result.claims[0]["status"] == "Supported"
+
+
+def test_unknown_citation_source_is_rejected():
+    assert CITATION_UNKNOWN_SOURCE_REJECTED
+    script = {"scenes": [{"scene_number": 1, "narration": CITATION_CLAIM}]}
+    verdict = ClaimVerdict(
+        claim_id="C1", status="Supported", reason="Controlled verdict fixture",
+        citation_assessments=[
+            CitationAssessment(source_id="src-unknown", supports_claim=True, evidence_excerpt=CITATION_EVIDENCE)
+        ],
+    )
+    result = _apply_verdicts(
+        script,
+        [ExtractedClaim(claim_id="C1", scene_number=1, exact_text=CITATION_CLAIM)],
+        [verdict],
+        _sources(CITATION_EVIDENCE),  # only src-1 exists; src-unknown is unknown
+    )
+    assert result.claims[0]["status"] == "Needs More Evidence"
+    assert any("unknown citation" in issue for issue in result.citation_issues)
