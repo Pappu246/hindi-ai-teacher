@@ -34,8 +34,11 @@ export default function Home() {
 
   const api = useCallback(async (path: string, options?: RequestInit) => {
     const response = await fetch(`/api/topics${path}`, {...options, headers: {'Content-Type':'application/json', Authorization:`Bearer ${token}`}});
-    const data = await response.json();
-    if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : `API error ${response.status}`);
+    let data: any;
+    const text = await response.text();
+    try { data = text ? JSON.parse(text) : {}; }
+    catch { throw new Error(`API error ${response.status}: ${text.slice(0, 200) || 'non-JSON response'}`); }
+    if (!response.ok) throw new Error(typeof data?.detail === 'string' ? data.detail : `API error ${response.status}`);
     return data;
   }, [token]);
 
