@@ -1,5 +1,6 @@
 """Subject-independent scope context with optional syllabus alignment."""
 from __future__ import annotations
+import json
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -41,8 +42,18 @@ class ScopeContext(BaseModel):
             raise ValueError("A source label is required for curriculum provenance")
         return self
 
-def resolve_scope_context(value: dict | None = None) -> ScopeContext:
-    """Default to open-topic discovery; ordinary requests never require a syllabus."""
+def resolve_scope_context(value: dict | str | None = None) -> ScopeContext:
+    """Default to open-topic discovery; ordinary requests never require a syllabus.
+
+    Tolerates a JSON-encoded string (e.g. a value double-encoded by an older
+    write path) by decoding it before validation, so persisted rows written
+    before the double-encoding fix can still be recovered.
+    """
     if value is None:
         return ScopeContext()
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except (json.JSONDecodeError, ValueError) as exc:
+            raise ValueError(f"scope_context is not valid JSON: {exc}") from exc
     return ScopeContext.model_validate(value)

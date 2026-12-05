@@ -65,6 +65,25 @@ def test_short_curriculum_text_is_rejected():
                      curriculum_source_label="Uploaded syllabus")
 
 
+def test_resolve_scope_context_decodes_legacy_double_encoded_string():
+    """A scope_context stored as a JSON string (double-encoded by the old
+    write path) must be decoded before validation so persisted rows can
+    still be recovered rather than landing in needs_review."""
+    import json
+    payload = {"mode": "syllabus_aligned",
+               "curriculum_text": "Unit 3 covers graph theory.",
+               "curriculum_source_label": "Test syllabus",
+               "curriculum_source_ref": "test://unit-3"}
+    context = resolve_scope_context(json.dumps(payload))
+    assert context.mode == "syllabus_aligned"
+    assert context.curriculum_source_ref == "test://unit-3"
+
+
+def test_resolve_scope_context_rejects_non_json_string():
+    with pytest.raises((ValueError, ValidationError)):
+        resolve_scope_context("not json at all")
+
+
 def test_topic_create_defaults_to_open_topic():
     from app.schemas.topics import TopicCreate
     payload = TopicCreate(topic='Photosynthesis', education_level='class_6_8')
@@ -406,7 +425,7 @@ async def test_create_topic_persists_scope_context_as_jsonb(monkeypatch):
 
     assert "scope_context" in pool.query
     assert "$5::jsonb" in pool.query
-    assert json.loads(pool.args[4]) == payload.scope_context.model_dump()
+    assert pool.args[4] == payload.scope_context.model_dump()
 
 
 @pytest.mark.asyncio

@@ -51,7 +51,7 @@ async def create_topic(
                     topic=payload.topic.strip(),
                     education_level=payload.education_level,
                     language_mode=payload.language_mode,
-                    scope_context_json=json.dumps(payload.scope_context.model_dump(), ensure_ascii=False),
+                    scope_context=payload.scope_context.model_dump(),
                 )
             except QuotaExceeded as exc:
                 raise HTTPException(

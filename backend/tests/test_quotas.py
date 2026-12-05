@@ -71,7 +71,7 @@ async def test_insert_succeeds_under_both_limits():
     connection = FakeConnection(settings, active_base=2, daily_base=3)
     row = await QuotaService(settings).check_and_reserve(
         connection, "student", topic="Photosynthesis", education_level="class_9_10",
-        language_mode="hi-en", scope_context_json=json.dumps({"mode": "open_topic"}),
+        language_mode="hi-en", scope_context={"mode": "open_topic"},
     )
     assert row["status"] == "queued"
     assert len(connection.inserts) == 1
@@ -84,7 +84,7 @@ async def test_active_cap_blocks_new_job():
     with pytest.raises(QuotaExceeded) as caught:
         await QuotaService(settings).check_and_reserve(
             connection, "student", topic="Photosynthesis", education_level="class_9_10",
-            language_mode="hi-en", scope_context_json="{}",
+            language_mode="hi-en", scope_context={},
         )
     assert caught.value.limit_name == "active_jobs"
     assert connection.inserts == []
@@ -97,7 +97,7 @@ async def test_daily_budget_blocks_new_job():
     with pytest.raises(QuotaExceeded) as caught:
         await QuotaService(settings).check_and_reserve(
             connection, "student", topic="Photosynthesis", education_level="class_9_10",
-            language_mode="hi-en", scope_context_json="{}",
+            language_mode="hi-en", scope_context={},
         )
     assert caught.value.limit_name == "daily_jobs"
     assert connection.inserts == []
@@ -111,7 +111,7 @@ async def test_concurrent_requests_serialize_and_second_hits_cap():
     connection = FakeConnection(settings, active_base=1)
     service = QuotaService(settings)
     payload = dict(topic="Photosynthesis", education_level="class_9_10",
-                   language_mode="hi-en", scope_context_json="{}")
+                   language_mode="hi-en", scope_context={})
 
     async def attempt() -> str:
         return await service.check_and_reserve(connection, "student", **payload)

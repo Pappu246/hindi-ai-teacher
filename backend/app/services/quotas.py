@@ -45,7 +45,7 @@ class QuotaService:
         topic: str,
         education_level: str,
         language_mode: str,
-        scope_context_json: str,
+        scope_context: dict,
     ) -> asyncpg.Record:
         """Check quotas and INSERT the queued job under the user's advisory lock.
 
@@ -89,5 +89,5 @@ class QuotaService:
             topic,
             education_level,
             language_mode,
-            scope_context_json,
+            scope_context,
         )

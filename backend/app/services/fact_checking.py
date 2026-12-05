@@ -469,6 +469,6 @@ class FactCheckingService:
                 """,
                 generation_job_id,
                 result["status"],
-                json.dumps(result, ensure_ascii=False),
+                result,
             )
         return result
